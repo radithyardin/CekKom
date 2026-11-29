@@ -1,190 +1,143 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, KeyRound, Search } from 'lucide-react'
+import { useState } from 'react'
+import { Plus, Pencil, KeyRound, Power, Trash2, ShieldCheck } from 'lucide-react'
 import { supabase, fetchAll, kelolaAkun } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { Loading, ErrorBox, Avatar, JurusanTag, FormModal, ConfirmModal, Empty, useToast } from '../../components/ui'
-import { ROLE_LABEL, sortKelas } from '../../lib/utils'
+import AccountModal from '../../components/AccountModal'
+import { Avatar, ConfirmModal, DataTable, ErrorBox, Field, FormModal, Loading, Modal, StatusBadge, Tabs, useAsync, useToast } from '../../components/ui'
+import { ROLE_LABEL, fmtTanggal, randomPassword } from '../../lib/utils'
 
 export default function Pengguna() {
   const { profile: me } = useAuth()
   const toast = useToast()
-  const [users, setUsers] = useState(null)
-  const [kelas, setKelas] = useState([])
-  const [error, setError] = useState(null)
-  const [role, setRole] = useState('murid')
-  const [kelasF, setKelasF] = useState('')
-  const [cari, setCari] = useState('')
-  const [form, setForm] = useState(null)
+  const [tab, setTab] = useState('semua')
+  const [status, setStatus] = useState('')
+  const [add, setAdd] = useState(false)
+  const [edit, setEdit] = useState(null)
+  const [roleEdit, setRoleEdit] = useState(null)
   const [reset, setReset] = useState(null)
+  const [resetDone, setResetDone] = useState(null)
+  const [toggle, setToggle] = useState(null)
   const [hapus, setHapus] = useState(null)
-  const [formRole, setFormRole] = useState('murid')
 
-  const load = useCallback(async () => {
-    try {
-      const [u, k] = await Promise.all([
-        fetchAll(() => supabase.from('profiles').select('*, kelas:kelas_id (id, nama_kelas, jurusan)').order('id')),
-        supabase.from('kelas').select('id, nama_kelas, tingkat, jurusan').then((r) => r.data ?? []),
-      ])
-      setUsers(u.sort((a, b) => a.nama_lengkap.localeCompare(b.nama_lengkap, 'id')))
-      setKelas(k.sort(sortKelas))
-    } catch (e) {
-      setError(e)
-    }
-  }, [])
-  useEffect(() => { load() }, [load])
+  const { data, loading, error, reload } = useAsync(
+    () => fetchAll(() => supabase.from('profiles').select('*').order('full_name').order('id')), [])
 
-  const counts = useMemo(() => {
-    const c = { admin: 0, guru: 0, murid: 0 }
-    users?.forEach((u) => c[u.role]++)
-    return c
-  }, [users])
+  if (loading) return <Loading />
+  if (error) return <ErrorBox error={error} onRetry={reload} />
 
-  const rows = useMemo(() => {
-    if (!users) return []
-    const t = cari.trim().toLowerCase()
-    return users
-      .filter((u) => u.role === role)
-      .filter((u) => !kelasF || (kelasF === 'none' ? !u.kelas_id : u.kelas_id === kelasF))
-      .filter((u) => !t || [u.nama_lengkap, u.email, u.nisn_atau_nip].some((x) => (x ?? '').toLowerCase().includes(t)))
-  }, [users, role, kelasF, cari])
+  const counts = { semua: data.length, admin: 0, guru: 0, siswa: 0 }
+  data.forEach((u) => counts[u.role]++)
+  const rows = data.filter((u) => (tab === 'semua' || u.role === tab) && (!status || (status === 'aktif' ? u.is_active : !u.is_active)))
 
-  if (error) return <ErrorBox error={error} />
-  if (!users) return <Loading />
-
-  const openForm = (u) => {
-    setFormRole(u?.role ?? role)
-    setForm(u ?? {})
+  const simpanEdit = async (f) => {
+    const { error } = await supabase.from('profiles').update({ full_name: f.full_name.trim(), phone: f.phone || null }).eq('id', edit.id)
+    if (error) throw error
+    toast('Data pengguna diperbarui')
+    reload()
   }
-
-  const simpan = async (f) => {
-    if (form.id) {
-      const { error } = await supabase.from('profiles').update({
-        nama_lengkap: f.nama_lengkap.trim(),
-        nisn_atau_nip: f.nisn_atau_nip?.trim() || null,
-        role: f.role,
-        kelas_id: f.role === 'murid' ? f.kelas_id || null : null,
-      }).eq('id', form.id)
-      if (error) throw error
-      toast('Data pengguna diperbarui')
-    } else {
-      await kelolaAkun({
-        action: 'create',
-        email: f.email.trim().toLowerCase(),
-        password: f.password,
-        nama_lengkap: f.nama_lengkap.trim(),
-        role: f.role,
-        nisn_atau_nip: f.nisn_atau_nip?.trim(),
-        kelas_id: f.kelas_id,
-      })
-      toast(`Akun ${f.email} dibuat`)
-    }
-    load()
+  const simpanRole = async (f) => {
+    await kelolaAkun({ action: 'update_role', id: roleEdit.id, role: f.role })
+    toast(`Role ${roleEdit.full_name} diubah menjadi ${ROLE_LABEL[f.role]}`)
+    reload()
   }
-
   const doReset = async (f) => {
     await kelolaAkun({ action: 'reset_password', id: reset.id, password: f.password })
-    toast(`Password ${reset.nama_lengkap} direset`)
+    setResetDone({ user: reset, password: f.password })
   }
-
+  const doToggle = async () => {
+    await kelolaAkun({ action: 'set_active', id: toggle.id, active: !toggle.is_active })
+    toast(toggle.is_active ? 'Akun dinonaktifkan' : 'Akun diaktifkan')
+    reload()
+  }
   const doHapus = async () => {
     await kelolaAkun({ action: 'delete', id: hapus.id })
     toast('Akun dihapus')
-    load()
+    reload()
   }
 
   return (
     <>
       <div className="card">
         <div className="card-head" style={{ flexWrap: 'wrap' }}>
-          <div className="tabs">
-            {['murid', 'guru', 'admin'].map((r) => (
-              <button key={r} className={role === r ? 'active' : ''} onClick={() => { setRole(r); setKelasF('') }}>
-                {ROLE_LABEL[r]} ({counts[r]})
-              </button>
-            ))}
-          </div>
-          <button className="btn btn-primary" onClick={() => openForm(null)}><Plus size={16} /> Tambah akun</button>
+          <Tabs value={tab} onChange={setTab} items={[
+            ['semua', `Semua (${counts.semua})`], ['admin', `Admin (${counts.admin})`], ['guru', `Guru (${counts.guru})`], ['siswa', `Siswa (${counts.siswa})`],
+          ]} />
+          <button className="btn btn-primary" onClick={() => setAdd(true)}><Plus size={16} /> Tambah akun</button>
         </div>
-
-        <div className="toolbar" style={{ marginBottom: 14 }}>
-          <div className="search">
-            <Search size={16} />
-            <input className="input input-sm" placeholder="Cari nama, email, NISN/NIP…" value={cari} onChange={(e) => setCari(e.target.value)} />
-          </div>
-          {role === 'murid' && (
-            <select className="select select-sm" value={kelasF} onChange={(e) => setKelasF(e.target.value)}>
-              <option value="">Semua kelas</option>
-              <option value="none">Belum ada kelas</option>
-              {kelas.map((k) => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
+        <DataTable
+          rows={rows}
+          search={(u) => `${u.full_name} ${u.email}`}
+          searchPlaceholder="Cari nama atau email…"
+          toolbar={(
+            <select className="select select-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter status">
+              <option value="">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option>
             </select>
           )}
-          <span className="small muted">{rows.length} akun</span>
-        </div>
-
-        {rows.length === 0 ? <Empty title="Tidak ada akun" /> : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Nama</th><th>Email</th><th>{role === 'murid' ? 'NISN' : 'NIP / ID'}</th>{role === 'murid' && <th>Kelas</th>}<th /></tr></thead>
-              <tbody>
-                {rows.map((u) => (
-                  <tr key={u.id}>
-                    <td><div className="cell-user"><Avatar name={u.nama_lengkap} size="sm" /><div>{u.nama_lengkap}{u.id === me.id && <small>Anda</small>}</div></div></td>
-                    <td className="small">{u.email}</td>
-                    <td className="small">{u.nisn_atau_nip ?? '–'}</td>
-                    {role === 'murid' && <td>{u.kelas ? <div className="row">{u.kelas.nama_kelas}<JurusanTag kode={u.kelas.jurusan} /></div> : <span className="badge lv-perlu_bimbingan">Belum ada kelas</span>}</td>}
-                    <td>
-                      <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
-                        <button className="btn btn-ghost btn-icon" title="Ubah" onClick={() => openForm(u)}><Pencil size={14} /></button>
-                        <button className="btn btn-ghost btn-icon" title="Reset password" onClick={() => setReset(u)}><KeyRound size={14} /></button>
-                        {u.id !== me.id && <button className="btn btn-danger btn-icon" title="Hapus" onClick={() => setHapus(u)}><Trash2 size={14} /></button>}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+          columns={[
+            { key: 'name', label: 'Pengguna', sort: (u) => u.full_name, render: (u) => (
+              <div className="cell-user"><Avatar name={u.full_name} size="sm" /><div>{u.full_name}{u.id === me.id && <small>Anda</small>}<small>{u.email}</small></div></div>
+            ) },
+            { key: 'role', label: 'Role', sort: (u) => u.role, render: (u) => <span className="badge no-dot lv-none">{ROLE_LABEL[u.role]}</span> },
+            { key: 'status', label: 'Status', sort: (u) => (u.is_active ? 0 : 1), render: (u) => <StatusBadge status={u.is_active ? 'aktif' : 'nonaktif'} /> },
+            { key: 'created', label: 'Dibuat', className: 'small muted', sort: (u) => u.created_at, render: (u) => fmtTanggal(u.created_at) },
+            { key: 'act', label: '', render: (u) => (
+              <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
+                <button className="btn btn-ghost btn-icon" title="Ubah data" onClick={() => setEdit(u)}><Pencil size={14} /></button>
+                {u.id !== me.id && <button className="btn btn-ghost btn-icon" title="Atur role" onClick={() => setRoleEdit(u)}><ShieldCheck size={14} /></button>}
+                <button className="btn btn-ghost btn-icon" title="Atur ulang password" onClick={() => setReset(u)}><KeyRound size={14} /></button>
+                {u.id !== me.id && <button className="btn btn-ghost btn-icon" title={u.is_active ? 'Nonaktifkan' : 'Aktifkan'} onClick={() => setToggle(u)}><Power size={14} color={u.is_active ? '#c4404f' : '#0b7d76'} /></button>}
+                {u.id !== me.id && <button className="btn btn-danger btn-icon" title="Hapus" onClick={() => setHapus(u)}><Trash2 size={14} /></button>}
+              </div>
+            ) },
+          ]}
+        />
       </div>
 
-      <FormModal open={!!form} title={form?.id ? 'Ubah pengguna' : 'Tambah akun baru'} onClose={() => setForm(null)} onSubmit={simpan}>
-        {form && (
+      <AccountModal open={add} onClose={() => setAdd(false)} defaultRole={tab === 'semua' ? 'siswa' : tab}
+        onCreated={(a) => { toast(`Akun ${a.email} dibuat`); reload() }} />
+
+      <FormModal open={!!edit} title="Ubah data pengguna" onClose={() => setEdit(null)} onSubmit={simpanEdit}>
+        {edit && (
           <div className="form-grid">
-            <div className="field full"><label>Nama lengkap</label><input className="input" name="nama_lengkap" defaultValue={form.nama_lengkap} required /></div>
-            {form.id ? (
-              <div className="field full"><label>Email</label><input className="input" value={form.email} disabled /></div>
-            ) : (
-              <>
-                <div className="field"><label>Email</label><input className="input" name="email" type="email" required placeholder="nama@cekkom.sch.id" /></div>
-                <div className="field"><label>Password awal</label><input className="input" name="password" type="text" minLength={6} required placeholder="Min. 6 karakter" /></div>
-              </>
-            )}
-            <div className="field"><label>Role</label>
-              <select className="select" name="role" value={formRole} onChange={(e) => setFormRole(e.target.value)} disabled={form.id === me.id}>
-                <option value="murid">Murid</option><option value="guru">Guru</option><option value="admin">Admin</option>
-              </select>
-              {form.id === me.id && <input type="hidden" name="role" value={formRole} />}
-            </div>
-            <div className="field"><label>{formRole === 'murid' ? 'NISN' : 'NIP / ID'}</label><input className="input" name="nisn_atau_nip" defaultValue={form.nisn_atau_nip ?? ''} /></div>
-            {formRole === 'murid' && (
-              <div className="field full"><label>Kelas</label>
-                <select className="select" name="kelas_id" defaultValue={form.kelas_id ?? ''}>
-                  <option value="">— Belum ditentukan —</option>
-                  {kelas.map((k) => <option key={k.id} value={k.id}>{k.nama_kelas}</option>)}
-                </select>
-              </div>
-            )}
+            <Field label="Nama lengkap" full><input className="input" name="full_name" defaultValue={edit.full_name} required /></Field>
+            <Field label="Email"><input className="input" value={edit.email} disabled /></Field>
+            <Field label="No. telepon"><input className="input" name="phone" defaultValue={edit.phone ?? ''} /></Field>
           </div>
         )}
       </FormModal>
 
-      <FormModal open={!!reset} title={`Reset password — ${reset?.nama_lengkap ?? ''}`} onClose={() => setReset(null)} onSubmit={doReset} submitLabel="Reset password">
-        <div className="field"><label>Password baru</label><input className="input" name="password" type="text" minLength={6} required autoFocus /></div>
-        <p className="small muted">Sampaikan password baru ini kepada pengguna secara langsung.</p>
+      <FormModal open={!!roleEdit} title={`Atur role — ${roleEdit?.full_name ?? ''}`} onClose={() => setRoleEdit(null)} onSubmit={simpanRole}>
+        {roleEdit && (
+          <>
+            <Field label="Role">
+              <select className="select" name="role" defaultValue={roleEdit.role}>
+                <option value="admin">Admin</option><option value="guru">Guru</option><option value="siswa">Siswa</option>
+              </select>
+            </Field>
+            <p className="small muted">Mengubah role mengubah hak akses pengguna seketika. Data guru/siswa yang dibutuhkan akan dibuat otomatis dan dapat dilengkapi di menu Data Guru / Data Siswa.</p>
+          </>
+        )}
       </FormModal>
 
-      <ConfirmModal open={!!hapus} onClose={() => setHapus(null)} onConfirm={doHapus} title="Hapus akun?"
-        message={`Akun ${hapus?.nama_lengkap} (${hapus?.email}) beserta seluruh data nilainya akan dihapus permanen.`} />
+      <FormModal open={!!reset} title={`Atur ulang password — ${reset?.full_name ?? ''}`} onClose={() => setReset(null)} onSubmit={doReset} submitLabel="Atur ulang">
+        <Field label="Password baru" hint="Minimal 8 karakter."><input className="input" name="password" defaultValue={randomPassword()} minLength={8} required /></Field>
+        <p className="small muted">Sesi login lama pengguna tetap berlaku sampai kedaluwarsa. Sampaikan password baru secara langsung, bukan lewat grup/obrolan umum.</p>
+      </FormModal>
+
+      <Modal open={!!resetDone} title="Password berhasil diatur ulang" onClose={() => setResetDone(null)}
+        footer={<button className="btn btn-primary" onClick={() => setResetDone(null)}>Selesai</button>}>
+        {resetDone && <p>Password baru untuk <b>{resetDone.user.email}</b>: <span className="code" style={{ fontSize: 14 }}>{resetDone.password}</span></p>}
+      </Modal>
+
+      <ConfirmModal open={!!toggle} onClose={() => setToggle(null)} onConfirm={doToggle}
+        title={toggle?.is_active ? 'Nonaktifkan akun?' : 'Aktifkan akun?'} danger={toggle?.is_active}
+        confirmLabel={toggle?.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+        message={toggle?.is_active
+          ? `${toggle?.full_name} tidak akan bisa login dan seluruh akses datanya diblokir. Data nilai tetap tersimpan.`
+          : `${toggle?.full_name} dapat login kembali.`} />
+
+      <ConfirmModal open={!!hapus} onClose={() => setHapus(null)} onConfirm={doHapus} title="Hapus akun permanen?"
+        message={`Akun ${hapus?.full_name} (${hapus?.email}) beserta data terkait (nilai, portofolio) akan dihapus permanen dan tidak dapat dikembalikan. Pertimbangkan menonaktifkan akun saja.`} />
     </>
   )
 }

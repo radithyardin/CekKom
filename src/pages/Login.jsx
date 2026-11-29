@@ -3,13 +3,13 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, LogIn, Mail, Lock } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ErrorBox } from '../components/ui'
-import { JURUSAN } from '../lib/utils'
 
 const DEMO = import.meta.env.VITE_SHOW_DEMO !== 'false'
 const DEMO_AKUN = [
-  { label: 'Admin', email: 'admin@cekkom.sch.id' },
-  { label: 'Guru RPL', email: 'guru.rpl@cekkom.sch.id' },
-  { label: 'Murid', email: 'murid.rpl@cekkom.sch.id' },
+  { label: 'Admin', email: 'admin@sekolah.sch.id' },
+  { label: 'Guru RPL', email: 'guru.rpl@sekolah.sch.id' },
+  { label: 'Guru B. Inggris', email: 'guru.bing@sekolah.sch.id' },
+  { label: 'Siswa', email: 'siswa.rpl@sekolah.sch.id' },
 ]
 
 export default function Login() {
@@ -48,19 +48,19 @@ export default function Login() {
             <span className="brand-mark">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </span>
-            <span className="brand-name">Cek<span>Kom</span></span>
+            <span className="brand-name small-brand">Monitoring Nilai<br /><span>& Kompetensi Siswa</span></span>
           </div>
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <h1>Pantau perkembangan kompetensi siswa, setiap saat.</h1>
-            <p>Satu tempat untuk guru menilai, murid melihat progres, dan sekolah mengambil keputusan berdasarkan data.</p>
+            <h1>Pantau seluruh nilai & perkembangan kompetensi siswa.</h1>
+            <p>Nilai mata pelajaran umum dan kejuruan, penilaian berbasis indikator & rubrik, serta riwayat perkembangan dalam satu platform untuk admin, guru, dan siswa.</p>
           </div>
           <div className="hero-stats">
-            <div><b>5</b><small>Jurusan</small></div>
-            <div><b>8</b><small>Kelas / angkatan</small></div>
-            <div><b>4</b><small>Level capaian</small></div>
+            <div><b>3</b><small>Role pengguna</small></div>
+            <div><b>5</b><small>Program keahlian</small></div>
+            <div><b>11</b><small>Jenis penilaian</small></div>
           </div>
           <div className="hero-jurusan">
-            {Object.entries(JURUSAN).map(([k, v]) => <span key={k} title={v}>{k} · {v}</span>)}
+            {['AKL · Akuntansi dan Keuangan Lembaga', 'BR · Bisnis Retail', 'MP · Manajemen Perkantoran', 'DKV · Desain Komunikasi Visual', 'RPL · Rekayasa Perangkat Lunak'].map((j) => <span key={j}>{j}</span>)}
           </div>
           <svg viewBox="0 0 300 300" style={{ position: 'absolute', right: -70, top: 60, width: 300, opacity: 0.18 }} aria-hidden>
             <circle cx="150" cy="150" r="120" fill="none" stroke="#fff" strokeWidth="2" />
@@ -80,7 +80,7 @@ export default function Login() {
             <label htmlFor="email">Email</label>
             <div className="search">
               <Mail size={16} />
-              <input id="email" className="input" type="email" autoComplete="username" placeholder="nama@cekkom.sch.id"
+              <input id="email" className="input" type="email" autoComplete="username" placeholder="nama@sekolah.sch.id"
                 value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
           </div>
@@ -104,11 +104,11 @@ export default function Login() {
 
           {DEMO && (
             <div className="demo-box">
-              <span className="small muted">Akun demo (password <b>cekkom123</b>):</span>
+              <span className="small muted">Akun demo (password <b>sekolah123</b>):</span>
               <div className="row">
                 {DEMO_AKUN.map((a) => (
                   <button key={a.email} type="button" className="btn btn-ghost btn-sm"
-                    onClick={() => { setEmail(a.email); setPassword('cekkom123') }}>
+                    onClick={() => { setEmail(a.email); setPassword('sekolah123') }}>
                     {a.label}
                   </button>
                 ))}

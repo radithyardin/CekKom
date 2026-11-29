@@ -1,58 +1,141 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Users, PenLine, FileBarChart, School, BookOpen, UserCog,
-  History, UserCircle, LogOut, Menu, Bell, Search,
+  LayoutDashboard, Users, GraduationCap, UserCog, Layers, School, CalendarRange, BookOpen, Target, ClipboardList,
+  Activity, FileCheck2, FileBarChart, ScrollText, PenLine, ListChecks, History, LineChart, FolderOpen, MessageSquareText,
+  UserCircle, LogOut, Menu, Bell, CheckCheck, BookMarked, Award, Settings2,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useMaster } from '../context/MasterContext'
+import { supabase } from '../lib/supabase'
 import { Avatar, Loading } from './ui'
-import { ROLE_LABEL } from '../lib/utils'
+import { ROLE_LABEL, relatif } from '../lib/utils'
 
-const MENU = {
+export const MENU = {
   admin: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/murid', label: 'Data Murid', icon: Users },
-    { to: '/penilaian', label: 'Input Penilaian', icon: PenLine },
-    { to: '/laporan', label: 'Laporan', icon: FileBarChart },
-    { sep: 'Data Master' },
+    { sep: 'Pengguna' },
+    { to: '/pengguna', label: 'Manajemen Pengguna', icon: UserCog },
+    { to: '/guru', label: 'Data Guru', icon: Users },
+    { to: '/siswa', label: 'Data Siswa', icon: GraduationCap },
+    { sep: 'Akademik' },
+    { to: '/program', label: 'Program Keahlian', icon: Layers },
     { to: '/kelas', label: 'Kelas', icon: School },
-    { to: '/mapel', label: 'Mapel & Kompetensi', icon: BookOpen },
-    { to: '/pengguna', label: 'Pengguna', icon: UserCog },
+    { to: '/tahun-ajaran', label: 'Tahun Ajaran', icon: CalendarRange },
+    { to: '/mapel', label: 'Mata Pelajaran', icon: BookOpen },
+    { to: '/kompetensi', label: 'Kompetensi & Rubrik', icon: Target },
+    { to: '/jenis-penilaian', label: 'Jenis Penilaian', icon: Settings2 },
+    { to: '/penugasan', label: 'Penugasan Guru', icon: ClipboardList },
+    { sep: 'Penilaian' },
+    { to: '/monitoring', label: 'Monitoring Nilai', icon: Activity },
+    { to: '/koreksi', label: 'Koreksi Nilai', icon: FileCheck2 },
+    { to: '/laporan', label: 'Laporan', icon: FileBarChart },
+    { to: '/log', label: 'Log Aktivitas', icon: ScrollText },
   ],
   guru: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/murid', label: 'Data Murid', icon: Users },
-    { to: '/penilaian', label: 'Input Penilaian', icon: PenLine },
-    { to: '/laporan', label: 'Laporan', icon: FileBarChart },
-    { sep: true },
-    { to: '/mapel', label: 'Mapel & Kompetensi', icon: BookOpen },
+    { sep: 'Pembelajaran' },
+    { to: '/kelas-saya', label: 'Kelas Saya', icon: School },
+    { to: '/mapel-saya', label: 'Mata Pelajaran Saya', icon: BookMarked },
+    { sep: 'Penilaian' },
+    { to: '/input-nilai', label: 'Input Nilai', icon: PenLine },
+    { to: '/penilaian-kompetensi', label: 'Penilaian Kompetensi', icon: ListChecks },
+    { to: '/riwayat-penilaian', label: 'Riwayat Penilaian', icon: History },
+    { sep: 'Siswa' },
+    { to: '/monitoring-siswa', label: 'Monitoring Siswa', icon: LineChart },
+    { to: '/portofolio-siswa', label: 'Portofolio Siswa', icon: FolderOpen },
   ],
-  murid: [
+  siswa: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/riwayat', label: 'Riwayat Nilai', icon: History },
+    { to: '/nilai', label: 'Nilai Saya', icon: Award },
+    { to: '/kompetensi-saya', label: 'Kompetensi Saya', icon: Target },
+    { to: '/portofolio', label: 'Portofolio', icon: FolderOpen },
+    { to: '/feedback', label: 'Feedback Guru', icon: MessageSquareText },
+    { to: '/riwayat', label: 'Riwayat Perkembangan', icon: History },
   ],
 }
 
 const TITLES = [
-  [/^\/$/, 'Dashboard'],
-  [/^\/murid\/.+/, 'Detail Murid'],
-  [/^\/murid/, 'Data Murid'],
-  [/^\/penilaian/, 'Input Penilaian'],
-  [/^\/laporan/, 'Laporan Kompetensi'],
-  [/^\/kelas/, 'Data Kelas'],
-  [/^\/mapel/, 'Mapel & Kompetensi'],
-  [/^\/pengguna/, 'Kelola Pengguna'],
-  [/^\/riwayat/, 'Riwayat Nilai'],
-  [/^\/profil/, 'Profil Saya'],
+  [/^\/$/, 'Dashboard'], [/^\/pengguna/, 'Manajemen Pengguna'], [/^\/guru/, 'Data Guru'], [/^\/siswa\/.+/, 'Profil Akademik Siswa'],
+  [/^\/siswa/, 'Data Siswa'], [/^\/program/, 'Program Keahlian'], [/^\/kelas-saya\/.+/, 'Detail Kelas'], [/^\/kelas-saya/, 'Kelas Saya'],
+  [/^\/kelas/, 'Manajemen Kelas'], [/^\/tahun-ajaran/, 'Tahun Ajaran & Semester'], [/^\/mapel-saya/, 'Mata Pelajaran Saya'],
+  [/^\/mapel/, 'Mata Pelajaran'], [/^\/kompetensi-saya/, 'Kompetensi Saya'], [/^\/kompetensi/, 'Kompetensi, Indikator & Rubrik'],
+  [/^\/jenis-penilaian/, 'Jenis Penilaian & Bobot'], [/^\/penugasan/, 'Penugasan Guru'], [/^\/monitoring-siswa/, 'Monitoring Siswa'],
+  [/^\/monitoring/, 'Monitoring Nilai'], [/^\/koreksi/, 'Koreksi Nilai'], [/^\/laporan/, 'Laporan'], [/^\/log/, 'Log Aktivitas'],
+  [/^\/input-nilai/, 'Input Nilai'], [/^\/penilaian-kompetensi/, 'Penilaian Kompetensi'], [/^\/riwayat-penilaian/, 'Riwayat Penilaian'],
+  [/^\/portofolio-siswa/, 'Portofolio Siswa'], [/^\/portofolio/, 'Portofolio Saya'], [/^\/nilai/, 'Nilai Saya'],
+  [/^\/feedback/, 'Feedback Guru'], [/^\/riwayat/, 'Riwayat Perkembangan'], [/^\/profil/, 'Profil Saya'], [/^\/notifikasi/, 'Notifikasi'],
 ]
+
+function Notifications() {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [items, setItems] = useState([])
+  const ref = useRef(null)
+  const unread = items.filter((i) => !i.is_read).length
+
+  const load = () =>
+    supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(12)
+      .then(({ data }) => setItems(data ?? []))
+  useEffect(() => {
+    load()
+    const t = setInterval(load, 60000)
+    return () => clearInterval(t)
+  }, [])
+  useEffect(() => {
+    const onDoc = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [])
+
+  const readAll = async () => {
+    await supabase.rpc('mark_notifications_read')
+    load()
+  }
+  const go = async (n) => {
+    setOpen(false)
+    if (!n.is_read) await supabase.from('notifications').update({ is_read: true }).eq('id', n.id)
+    load()
+    if (n.link) navigate(n.link)
+  }
+
+  return (
+    <div className="notif" ref={ref}>
+      <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label={`Notifikasi${unread ? `, ${unread} belum dibaca` : ''}`}>
+        <Bell size={18} />
+        {unread > 0 && <span className="notif-dot">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+      {open && (
+        <div className="notif-panel">
+          <div className="row" style={{ justifyContent: 'space-between', padding: '12px 14px 8px' }}>
+            <strong style={{ fontWeight: 600 }}>Notifikasi</strong>
+            {unread > 0 && <button className="link" onClick={readAll}><CheckCheck size={13} style={{ verticalAlign: -2 }} /> Tandai semua dibaca</button>}
+          </div>
+          <div className="notif-list">
+            {items.length === 0 && <p className="small muted" style={{ padding: 14 }}>Belum ada notifikasi.</p>}
+            {items.map((n) => (
+              <button key={n.id} className={`notif-item ${n.is_read ? '' : 'unread'}`} onClick={() => go(n)}>
+                <b>{n.title}</b>
+                {n.body && <span>{n.body}</span>}
+                <small>{relatif(n.created_at)}</small>
+              </button>
+            ))}
+          </div>
+          <button className="link" style={{ padding: 12, width: '100%' }} onClick={() => { setOpen(false); navigate('/notifikasi') }}>Lihat semua</button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function Layout() {
   const { profile, signOut } = useAuth()
+  const { master } = useMaster()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? 'CekKom'
-  const firstName = (profile?.nama_lengkap ?? '').replace(/,.*$/, '').split(' ')[0]
+  const title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? 'Dashboard'
+  const firstName = (profile?.full_name ?? '').replace(/,.*$/, '').split(' ')[0]
   const items = MENU[profile?.role] ?? []
 
   return (
@@ -63,19 +146,14 @@ export default function Layout() {
             <span className="brand-mark">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </span>
-            <span className="brand-name">Cek<span>Kom</span></span>
+            <span className="brand-name small-brand">Monitoring Nilai<br /><span>& Kompetensi</span></span>
           </div>
 
           <nav className="nav" onClick={() => setOpen(false)}>
             {items.map((it, i) =>
-              it.sep ? (
-                typeof it.sep === 'string'
-                  ? <div key={i} className="nav-label">{it.sep}</div>
-                  : <div key={i} className="nav-sep" />
-              ) : (
+              it.sep ? <div key={i} className="nav-label">{it.sep}</div> : (
                 <NavLink key={it.to} to={it.to} end={it.end}>
-                  <it.icon size={17} strokeWidth={2} />
-                  {it.label}
+                  <it.icon size={17} strokeWidth={2} />{it.label}
                 </NavLink>
               ),
             )}
@@ -85,10 +163,10 @@ export default function Layout() {
 
           <div className="sidebar-foot">
             <div className="sidebar-user">
-              <Avatar name={profile?.nama_lengkap} size="sm" />
+              <Avatar name={profile?.full_name} size="sm" />
               <div style={{ minWidth: 0 }}>
-                <strong className="truncate">{profile?.nama_lengkap}</strong>
-                <small>{ROLE_LABEL[profile?.role]}{profile?.kelas ? ` · ${profile.kelas.nama_kelas}` : ''}</small>
+                <strong className="truncate">{profile?.full_name}</strong>
+                <small>{ROLE_LABEL[profile?.role]}</small>
               </div>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={async () => { navigate('/login', { replace: true }); await signOut() }}>
@@ -108,13 +186,11 @@ export default function Layout() {
               </div>
             </div>
             <div className="topbar-right">
-              {profile?.role !== 'murid' && (
-                <button className="icon-btn" onClick={() => navigate('/murid')} aria-label="Cari murid"><Search size={18} /></button>
-              )}
-              <button className="icon-btn" onClick={() => navigate(profile?.role === 'murid' ? '/riwayat' : '/laporan')} aria-label="Notifikasi"><Bell size={18} /></button>
+              {master?.activeSemester && <span className="sem-chip" title="Semester aktif">{master.activeSemester.label}</span>}
+              <Notifications />
               <NavLink to="/profil" className="topbar-user" style={{ color: 'var(--ink)' }}>
-                <Avatar name={profile?.nama_lengkap} />
-                <span>{profile?.nama_lengkap}</span>
+                <Avatar name={profile?.full_name} />
+                <span>{profile?.full_name}</span>
               </NavLink>
             </div>
           </header>

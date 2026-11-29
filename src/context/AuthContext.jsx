@@ -4,13 +4,13 @@ import { supabase } from '../lib/supabase'
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(undefined) // undefined = masih memuat
+  const [session, setSession] = useState(undefined) // undefined = memuat
   const [profile, setProfile] = useState(null)
   const [profileError, setProfileError] = useState(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
   }, [])
 
@@ -22,17 +22,19 @@ export function AuthProvider({ children }) {
     }
     const { data, error } = await supabase
       .from('profiles')
-      .select('*, kelas:kelas_id (id, nama_kelas, tingkat, jurusan, tahun_ajaran)')
+      .select('*, student:students(*), teacher:teachers(*)')
       .eq('id', userId)
-      .single()
-    if (error) setProfileError(error.message)
-    else setProfileError(null)
-    setProfile(data ?? null)
+      .maybeSingle()
+    if (error || !data) {
+      setProfileError(error?.message ?? 'Profil tidak ditemukan.')
+      setProfile(null)
+      return
+    }
+    setProfileError(data.is_active ? null : 'Akun Anda dinonaktifkan. Hubungi admin sekolah.')
+    setProfile(data)
   }, [userId])
 
-  useEffect(() => {
-    loadProfile()
-  }, [loadProfile])
+  useEffect(() => { loadProfile() }, [loadProfile])
 
   const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password })
   const signOut = async () => {

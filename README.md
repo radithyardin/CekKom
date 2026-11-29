@@ -1,20 +1,30 @@
-# CekKom — Sistem Pemantauan Kompetensi Siswa
+# Sistem Monitoring Nilai & Kompetensi Siswa SMK
 
-Aplikasi web untuk memantau capaian kompetensi murid SMK (jurusan **AKL, MP, BR, DKV, RPL**; 8 kelas per angkatan).
+Platform terpusat untuk memantau **seluruh nilai akademik** (mapel umum & kejuruan) dan **perkembangan kompetensi berbasis indikator & rubrik** siswa SMK program AKL, BR, MP, DKV, dan RPL. Hanya ada tiga role: **Admin, Guru, Siswa**.
 
-- **Frontend:** React 19 + Vite, React Router, Recharts, lucide-react, font Poppins
-- **Backend & database:** Supabase (Postgres + Auth + RLS + Edge Function)
-- **Hosting:** Vercel (`vercel.json` sudah disiapkan untuk SPA)
+- **Frontend:** React 19 + Vite, React Router, Recharts, lucide-react, SheetJS (Excel), jsPDF (PDF)
+- **Backend:** Supabase — Postgres + Auth + Row Level Security + Storage + Edge Function
+- **Hosting:** Vercel (`vercel.json` untuk SPA)
 
 ## Fitur per role
 
 | Role | Fitur |
 |---|---|
-| **Admin** | Dashboard sekolah (rata-rata per jurusan, peringkat kelas, tren), kelola kelas & wali kelas, mapel & kompetensi (KKM), kelola akun guru/murid (buat, reset password, hapus), input penilaian, laporan |
-| **Guru** | Dashboard mapel yang diampu, input nilai satu kelas sekaligus + umpan balik, data murid & rapor detail, kelola kompetensi mapelnya, laporan matriks (CSV/cetak) |
-| **Murid** | Dashboard pribadi: level capaian, radar per kategori, tren perkembangan, umpan balik guru, riwayat nilai |
+| **Admin** | Dashboard (jumlah siswa/guru/program/kelas/mapel, ringkasan nilai, grafik per mapel & program, progres kompetensi, siswa perlu perhatian, aktivitas terbaru) · Manajemen pengguna (tambah, ubah, aktif/nonaktif, atur role, reset password) · Data guru · Data siswa (impor/ekspor Excel, pindah kelas dengan riwayat) · Program keahlian · Kelas & anggota · Tahun ajaran & semester aktif · Mata pelajaran (kategori, program, tingkat, semester) · Jenis penilaian & bobot per mapel · Kompetensi, indikator (wajib/pendukung, bobot, standar, kriteria) & rubrik · Penugasan guru per semester · Monitoring nilai (draft/publikasi, belum diinput, rekap, riwayat perubahan) · Koreksi nilai · 7 jenis laporan (PDF & Excel) · Log aktivitas |
+| **Guru** | Dashboard · Kelas saya · Mapel saya (kompetensi, indikator, rubrik, bobot) · Input nilai semua jenis (per siswa/banyak siswa, feedback, unggah bukti, draft/publikasi) · Penilaian kompetensi per indikator dengan rubrik · Riwayat penilaian (edit draft, publikasi, ajukan koreksi, riwayat perubahan) · Monitoring siswa (di bawah KKM, penurunan, indikator belum tercapai, catatan evaluasi/rekomendasi) · Portofolio siswa (feedback terhubung kompetensi) |
+| **Siswa** | Dashboard (identitas, ringkasan nilai, rata-rata per kategori, progres kompetensi, grafik, penilaian & feedback terbaru) · Nilai saya (filter TA/semester/mapel/jenis) · Kompetensi saya (status & skor tiap indikator) · Portofolio (unggah file/tautan) · Feedback guru · Riwayat perkembangan antarsemester · Profil (ubah kontak & password) |
 
-Level capaian: **Mahir** ≥ 90 · **Cakap** ≥ 75 · **Cukup** ≥ 60 · **Perlu Bimbingan** < 60. Nilai dianggap tuntas jika ≥ KKM kompetensi.
+## Aturan penilaian
+
+- **Nilai akhir mapel** = Σ(rata-rata tiap jenis × bobot) ÷ Σ bobot jenis yang sudah ada nilainya. Bobot diatur per mapel (atau default sekolah); hanya nilai **dipublikasikan** yang dihitung.
+- **Kompetensi tercapai** hanya jika **seluruh indikator wajib** memenuhi standar ketuntasan (bukan dari rata-rata). Rubrik bisa berskala level (mis. Belum Mampu → Sangat Kompeten) atau 0–100.
+- **Progres kompetensi** = kompetensi tercapai ÷ kompetensi target (sesuai program & tingkat), terpisah dari nilai akademik.
+- **Alur publikasi:** draft (tidak terlihat siswa) → dipublikasikan (siswa diberi notifikasi) → perubahan hanya lewat **koreksi** yang disetujui admin; setiap perubahan tercatat di riwayat.
+
+## Keamanan
+
+Hak akses ditegakkan di database (RLS), bukan hanya disembunyikan di menu:
+guru hanya mengakses kelas & mapel yang ditugaskan, siswa hanya data miliknya & nilai yang sudah dipublikasikan, akun nonaktif kehilangan seluruh akses, data master hanya bisa diubah admin. Operasi akun memakai Edge Function `kelola-akun` (service role di server). File bukti penilaian & portofolio disimpan di bucket privat dengan kebijakan per folder.
 
 ## Menjalankan lokal
 
@@ -24,34 +34,20 @@ cp .env.example .env.local   # isi URL & publishable key Supabase
 npm run dev
 ```
 
-## Akun demo
+## Akun demo (password `sekolah123`)
 
-Semua berpassword `cekkom123`:
+- Admin: `admin@sekolah.sch.id`
+- Guru: `guru.rpl@`, `guru.bing@`, `guru.akl@`, `guru.mp@`, `guru.br@`, `guru.dkv@`, `guru.umum@`, `guru.agama@`, `guru.pp@`, `guru.pjok@` + `sekolah.sch.id`
+- Siswa: `siswa.rpl@sekolah.sch.id` (X RPL 1), siswa lain `<NISN>@siswa.sekolah.sch.id`
 
-- Admin: `admin@cekkom.sch.id`
-- Guru: `guru.rpl@`, `guru.akl@`, `guru.mp@`, `guru.br@`, `guru.dkv@`, `guru.umum@cekkom.sch.id`
-- Murid: `murid.rpl@cekkom.sch.id` (X RPL 1), murid lain `<NISN>@siswa.cekkom.sch.id`
+> Sebelum dipakai sungguhan: ganti/hapus akun demo dan set `VITE_SHOW_DEMO=false`. Di Supabase → Authentication, matikan pendaftaran mandiri dan aktifkan *Leaked password protection*.
 
-> Sebelum dipakai sungguhan: ganti/hapus akun demo dan set `VITE_SHOW_DEMO=false` agar tombol akun demo di halaman login hilang.
+## Database
 
-## Database (Supabase)
-
-Migrasi ada di `supabase/migrations/` (sudah diterapkan ke project `CekKom`):
-
-1. `..._skema_jurusan_rls.sql` — kolom jurusan/KKM/tanggal/wali kelas, level otomatis dari skor, RLS per role
-2. `..._riwayat_penilaian.sql` — tabel riwayat (diisi trigger setiap nilai berubah) untuk grafik perkembangan
-3. `..._seed_demo.sql` — 24 kelas, 13 mapel, 41 kompetensi, akun demo, nilai Sep–Nov 2026
-4. `..._amankan_handle_new_user.sql` — role hanya dari `app_metadata` (tidak bisa diisi sendiri saat sign up)
-
-Edge Function `supabase/functions/kelola-akun` (khusus admin) membuat akun, reset password, dan menghapus akun memakai service role di server.
-
-**Disarankan di dashboard Supabase → Authentication:** matikan *Allow new users to sign up* (akun dibuat oleh admin) dan aktifkan *Leaked password protection*.
+Migrasi di `supabase/migrations/` (sudah diterapkan): skema monitoring (UUID, FK, indeks, `created_at/updated_at`), migrasi data lama + seed demo (2 tahun ajaran, 40 kelas, 19 mapel, 48 kompetensi, ±2.600 penilaian), helper akses, trigger (riwayat, publikasi, notifikasi, progres kompetensi, log), RPC (koreksi, pindah kelas, semester aktif), dan kebijakan RLS & storage.
 
 ## Deploy ke Vercel
 
-1. Push repo ini ke GitHub, lalu *Import Project* di Vercel (framework terdeteksi: Vite), **atau** jalankan `npx vercel`.
-2. Tambahkan Environment Variables di Vercel:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY`
-   - (opsional) `VITE_SHOW_DEMO=false`
-3. Di Supabase → Authentication → URL Configuration, tambahkan domain Vercel ke *Site URL / Redirect URLs*.
+1. Import repo ini di Vercel (framework: Vite).
+2. Environment Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, (opsional) `VITE_SHOW_DEMO=false`.
+3. Tambahkan domain Vercel ke Supabase → Authentication → URL Configuration.
