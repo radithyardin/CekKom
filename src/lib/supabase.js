@@ -6,6 +6,14 @@ if (!url || !key) console.error('VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_K
 
 export const supabase = createClient(url, key)
 
+/** Domain email login internal: siswa = NIS, guru = NIP, admin = username. */
+export const LOGIN_DOMAIN = 'akun.sekolah.sch.id'
+/** Ubah NIS/NIP/username menjadi email login. Input yang sudah berupa email dipakai apa adanya. */
+export const loginEmail = (id) => {
+  const v = String(id ?? '').trim().toLowerCase()
+  return v.includes('@') ? v : `${v}@${LOGIN_DOMAIN}`
+}
+
 /** Jalankan query & lempar error bila gagal. */
 export async function q(promise) {
   const { data, error } = await promise

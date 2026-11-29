@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Plus, Pencil, KeyRound, Power, Trash2, ShieldCheck } from 'lucide-react'
-import { supabase, fetchAll, kelolaAkun } from '../../lib/supabase'
+import { supabase, fetchAll, kelolaAkun, rpc } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import AccountModal from '../../components/AccountModal'
 import { Avatar, ConfirmModal, DataTable, ErrorBox, Field, FormModal, Loading, Modal, StatusBadge, Tabs, useAsync, useToast } from '../../components/ui'
@@ -32,6 +32,7 @@ export default function Pengguna() {
   const simpanEdit = async (f) => {
     const { error } = await supabase.from('profiles').update({ full_name: f.full_name.trim(), phone: f.phone || null }).eq('id', edit.id)
     if (error) throw error
+    if (edit.role === 'admin' && f.username && f.username !== edit.login_id) await rpc('set_admin_username', { p_user: edit.id, p_username: f.username.trim() })
     toast('Data pengguna diperbarui')
     reload()
   }
@@ -66,8 +67,8 @@ export default function Pengguna() {
         </div>
         <DataTable
           rows={rows}
-          search={(u) => `${u.full_name} ${u.email}`}
-          searchPlaceholder="Cari nama atau email…"
+          search={(u) => `${u.full_name} ${u.login_id ?? u.email}`}
+          searchPlaceholder="Cari nama, NIS, NIP, atau username…"
           toolbar={(
             <select className="select select-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter status">
               <option value="">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option>
@@ -75,7 +76,7 @@ export default function Pengguna() {
           )}
           columns={[
             { key: 'name', label: 'Pengguna', sort: (u) => u.full_name, render: (u) => (
-              <div className="cell-user"><Avatar name={u.full_name} size="sm" /><div>{u.full_name}{u.id === me.id && <small>Anda</small>}<small>{u.email}</small></div></div>
+              <div className="cell-user"><Avatar name={u.full_name} size="sm" /><div>{u.full_name}{u.id === me.id && <small>Anda</small>}<small>{u.role === 'siswa' ? 'NIS' : u.role === 'guru' ? 'NIP' : 'Username'}: {u.login_id ?? u.email}</small></div></div>
             ) },
             { key: 'role', label: 'Role', sort: (u) => u.role, render: (u) => <span className="badge no-dot lv-none">{ROLE_LABEL[u.role]}</span> },
             { key: 'status', label: 'Status', sort: (u) => (u.is_active ? 0 : 1), render: (u) => <StatusBadge status={u.is_active ? 'aktif' : 'nonaktif'} /> },
@@ -94,13 +95,15 @@ export default function Pengguna() {
       </div>
 
       <AccountModal open={add} onClose={() => setAdd(false)} defaultRole={tab === 'semua' ? 'siswa' : tab}
-        onCreated={(a) => { toast(`Akun ${a.email} dibuat`); reload() }} />
+        onCreated={(a) => { toast(`Akun dibuat — login: ${a.username ?? a.teacher?.nip ?? a.student?.nis}`); reload() }} />
 
       <FormModal open={!!edit} title="Ubah data pengguna" onClose={() => setEdit(null)} onSubmit={simpanEdit}>
         {edit && (
           <div className="form-grid">
             <Field label="Nama lengkap" full><input className="input" name="full_name" defaultValue={edit.full_name} required /></Field>
-            <Field label="Email"><input className="input" value={edit.email} disabled /></Field>
+            {edit.role === 'admin'
+              ? <Field label="Username (login)"><input className="input" name="username" defaultValue={edit.login_id ?? ''} pattern="[A-Za-z0-9._\-]+" required /></Field>
+              : <Field label={edit.role === 'guru' ? 'NIP (login)' : 'NIS (login)'} hint={`Ubah di menu Data ${edit.role === 'guru' ? 'Guru' : 'Siswa'}.`}><input className="input" value={edit.login_id ?? edit.email} disabled /></Field>}
             <Field label="No. telepon"><input className="input" name="phone" defaultValue={edit.phone ?? ''} /></Field>
           </div>
         )}
@@ -126,7 +129,7 @@ export default function Pengguna() {
 
       <Modal open={!!resetDone} title="Password berhasil diatur ulang" onClose={() => setResetDone(null)}
         footer={<button className="btn btn-primary" onClick={() => setResetDone(null)}>Selesai</button>}>
-        {resetDone && <p>Password baru untuk <b>{resetDone.user.email}</b>: <span className="code" style={{ fontSize: 14 }}>{resetDone.password}</span></p>}
+        {resetDone && <p>Password baru untuk <b>{resetDone.user.full_name}</b> (login: {resetDone.user.login_id ?? resetDone.user.email}): <span className="code" style={{ fontSize: 14 }}>{resetDone.password}</span></p>}
       </Modal>
 
       <ConfirmModal open={!!toggle} onClose={() => setToggle(null)} onConfirm={doToggle}
@@ -137,7 +140,7 @@ export default function Pengguna() {
           : `${toggle?.full_name} dapat login kembali.`} />
 
       <ConfirmModal open={!!hapus} onClose={() => setHapus(null)} onConfirm={doHapus} title="Hapus akun permanen?"
-        message={`Akun ${hapus?.full_name} (${hapus?.email}) beserta data terkait (nilai, portofolio) akan dihapus permanen dan tidak dapat dikembalikan. Pertimbangkan menonaktifkan akun saja.`} />
+        message={`Akun ${hapus?.full_name} (${hapus?.login_id ?? hapus?.email}) beserta data terkait (nilai, portofolio) akan dihapus permanen dan tidak dapat dikembalikan. Pertimbangkan menonaktifkan akun saja.`} />
     </>
   )
 }

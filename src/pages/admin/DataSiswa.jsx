@@ -8,7 +8,7 @@ import { Avatar, DataTable, DeptTag, ErrorBox, ExportButtons, Field, FormModal, 
 import { GENDER, STUDENT_STATUS, randomPassword } from '../../lib/utils'
 import { exportExcel, exportPDF, readSheet, downloadTemplate } from '../../lib/exporter'
 
-const IMPORT_COLS = ['nama', 'email', 'password', 'nis', 'nisn', 'kelas', 'tahun_masuk', 'jenis_kelamin']
+const IMPORT_COLS = ['nama', 'nis', 'password', 'nisn', 'kelas', 'tahun_masuk', 'jenis_kelamin']
 
 export default function DataSiswa() {
   const navigate = useNavigate()
@@ -66,13 +66,14 @@ export default function DataSiswa() {
         const cls = byName.get(g('kelas').toLowerCase())
         const errs = []
         if (!g('nama')) errs.push('nama kosong')
-        if (!/^\S+@\S+\.\S+$/.test(g('email'))) errs.push('email tidak valid')
+        if (!g('nis')) errs.push('NIS kosong (dipakai untuk login)')
+        else if (!/^[A-Za-z0-9._-]+$/.test(g('nis'))) errs.push('NIS hanya huruf/angka')
         if (g('kelas') && !cls) errs.push(`kelas "${g('kelas')}" tidak ada di TA aktif`)
         if (g('password') && g('password').length < 8) errs.push('password < 8 karakter')
         return {
           line: i + 2, errs,
           account: {
-            full_name: g('nama'), email: g('email').toLowerCase(), password: g('password') || randomPassword(), role: 'siswa',
+            full_name: g('nama'), password: g('password') || randomPassword(), role: 'siswa',
             student: { nis: g('nis'), nisn: g('nisn'), class_id: cls?.id ?? null, entry_year: Number(g('tahun_masuk')) || null,
               gender: ['L', 'P'].includes(g('jenis_kelamin').toUpperCase()) ? g('jenis_kelamin').toUpperCase() : null, status: 'aktif' },
           },
@@ -90,8 +91,8 @@ export default function DataSiswa() {
     setImp((s) => ({ ...s, busy: true }))
     try {
       const res = await kelolaAkun({ action: 'bulk_create', accounts: ok.map((r) => r.account) })
-      const byEmail = new Map(ok.map((r) => [r.account.email, r.account]))
-      setImp({ results: res.results.map((r) => ({ ...r, password: byEmail.get(r.email)?.password, nama: byEmail.get(r.email)?.full_name })) })
+      const byNis = new Map(ok.map((r) => [r.account.student.nis, r.account]))
+      setImp({ results: res.results.map((r) => ({ ...r, password: byNis.get(r.login)?.password, nama: byNis.get(r.login)?.full_name })) })
       reload()
     } catch (err) {
       toast(err.message, 'error')
@@ -99,8 +100,8 @@ export default function DataSiswa() {
     }
   }
 
-  const exportCols = ['NIS', 'NISN', 'Nama', 'Email', 'Program', 'Kelas', 'Tahun masuk', 'L/P', 'Status']
-  const exportRows = () => rows.map((s) => [s.nis ?? '', s.nisn ?? '', s.name, s.profile?.email ?? '', s.dept?.code ?? '', s.cls?.name ?? '', s.entry_year ?? '', s.gender ?? '', s.status])
+  const exportCols = ['NIS', 'NISN', 'Nama', 'Program', 'Kelas', 'Tahun masuk', 'L/P', 'Status']
+  const exportRows = () => rows.map((s) => [s.nis ?? '', s.nisn ?? '', s.name, s.dept?.code ?? '', s.cls?.name ?? '', s.entry_year ?? '', s.gender ?? '', s.status])
 
   return (
     <div className="card">
@@ -120,7 +121,7 @@ export default function DataSiswa() {
 
       <DataTable
         rows={rows}
-        search={(s) => `${s.name} ${s.nis ?? ''} ${s.nisn ?? ''} ${s.profile?.email ?? ''}`}
+        search={(s) => `${s.name} ${s.nis ?? ''} ${s.nisn ?? ''}`}
         searchPlaceholder="Cari nama, NIS, NISN…"
         onRowClick={(s) => navigate(`/siswa/${s.profile_id}`)}
         rowKey={(s) => s.profile_id}
@@ -157,7 +158,7 @@ export default function DataSiswa() {
       />
 
       <AccountModal open={add} onClose={() => setAdd(false)} defaultRole="siswa" lockRole
-        onCreated={(a) => { toast(`Akun siswa ${a.email} dibuat`); reload() }} />
+        onCreated={(a) => { toast(`Akun siswa dibuat — login dengan NIS ${a.student?.nis}`); reload() }} />
 
       <FormModal open={!!edit} title={`Ubah data siswa — ${edit?.name ?? ''}`} onClose={() => setEdit(null)} onSubmit={simpan} size="lg">
         {edit && (
@@ -204,14 +205,14 @@ export default function DataSiswa() {
       <Modal open={!!imp} title="Impor data siswa" onClose={() => setImp(null)} size="xl"
         footer={imp?.rows ? (
           <>
-            <button className="btn btn-ghost" onClick={() => downloadTemplate('template-impor-siswa', IMPORT_COLS, ['Nama Siswa', 'nama@sekolah.sch.id', '', '260001', '0012345678', kelasAktif[0]?.name ?? 'X RPL 1', '2026', 'L'])}><Download size={15} /> Template</button>
+            <button className="btn btn-ghost" onClick={() => downloadTemplate('template-impor-siswa', IMPORT_COLS, ['Nama Siswa', '260101', '', '0012345678', kelasAktif[0]?.name ?? 'X RPL 1', '2026', 'L'])}><Download size={15} /> Template</button>
             <button className="btn btn-primary" disabled={imp.busy || !imp.rows.some((r) => !r.errs.length)} onClick={doImport}>
               {imp.busy ? 'Mengimpor…' : `Impor ${imp.rows.filter((r) => !r.errs.length).length} siswa`}
             </button>
           </>
         ) : (
           <>
-            <button className="btn btn-ghost" onClick={() => exportExcel('akun-siswa-hasil-impor', [{ name: 'Akun', columns: ['Nama', 'Email', 'Password awal', 'Status'], rows: imp.results.map((r) => [r.nama, r.email, r.ok ? r.password : '', r.ok ? 'Berhasil' : r.error]) }])}>
+            <button className="btn btn-ghost" onClick={() => exportExcel('akun-siswa-hasil-impor', [{ name: 'Akun', columns: ['Nama', 'NIS (login)', 'Password awal', 'Status'], rows: imp.results.map((r) => [r.nama, r.login, r.ok ? r.password : '', r.ok ? 'Berhasil' : r.error]) }])}>
               <Download size={15} /> Unduh daftar akun
             </button>
             <button className="btn btn-primary" onClick={() => setImp(null)}>Selesai</button>
@@ -222,11 +223,11 @@ export default function DataSiswa() {
             <p className="small muted" style={{ marginBottom: 10 }}>Kolom: {IMPORT_COLS.join(', ')}. Password kosong akan dibuatkan otomatis. Baris bermasalah dilewati.</p>
             <div className="table-wrap" style={{ maxHeight: 380, overflow: 'auto' }}>
               <table className="table">
-                <thead><tr><th>Baris</th><th>Nama</th><th>Email</th><th>NIS</th><th>Kelas</th><th>Keterangan</th></tr></thead>
+                <thead><tr><th>Baris</th><th>Nama</th><th>NIS (login)</th><th>Kelas</th><th>Keterangan</th></tr></thead>
                 <tbody>
                   {imp.rows.map((r) => (
                     <tr key={r.line}>
-                      <td>{r.line}</td><td>{r.account.full_name}</td><td className="small">{r.account.email}</td><td>{r.account.student.nis}</td><td>{r.kelas}</td>
+                      <td>{r.line}</td><td>{r.account.full_name}</td><td>{r.account.student.nis}</td><td>{r.kelas}</td>
                       <td>{r.errs.length ? <span className="badge lv-perlu_bimbingan">{r.errs.join(', ')}</span> : <span className="badge lv-mahir">Siap</span>}</td>
                     </tr>
                   ))}
@@ -240,8 +241,8 @@ export default function DataSiswa() {
             <p style={{ marginBottom: 10 }}><b>{imp.results.filter((r) => r.ok).length}</b> akun berhasil dibuat, <b>{imp.results.filter((r) => !r.ok).length}</b> gagal. Unduh daftar akun untuk dibagikan ke siswa secara langsung.</p>
             <div className="table-wrap" style={{ maxHeight: 380, overflow: 'auto' }}>
               <table className="table">
-                <thead><tr><th>Email</th><th>Status</th></tr></thead>
-                <tbody>{imp.results.map((r) => <tr key={r.email}><td>{r.email}</td><td>{r.ok ? <span className="badge lv-mahir">Berhasil</span> : <span className="badge lv-perlu_bimbingan">{r.error}</span>}</td></tr>)}</tbody>
+                <thead><tr><th>NIS</th><th>Status</th></tr></thead>
+                <tbody>{imp.results.map((r) => <tr key={r.login}><td>{r.login}</td><td>{r.ok ? <span className="badge lv-mahir">Berhasil</span> : <span className="badge lv-perlu_bimbingan">{r.error}</span>}</td></tr>)}</tbody>
               </table>
             </div>
           </>

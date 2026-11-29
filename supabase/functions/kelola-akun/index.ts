@@ -14,16 +14,23 @@ const ROLES = ["admin", "guru", "siswa"];
 const STATUS = ["aktif", "lulus", "pindah", "keluar", "cuti"];
 const clean = (v: unknown) => (typeof v === "string" ? v.trim() || null : v ?? null);
 
+const LOGIN_DOMAIN = "akun.sekolah.sch.id";
+
 type Account = {
-  email: string; password: string; full_name: string; role: string; phone?: string;
+  username?: string; password: string; full_name: string; role: string; phone?: string;
   teacher?: { nip?: string; gender?: string; specialization?: string };
   student?: { nis?: string; nisn?: string; department_id?: string; class_id?: string; entry_year?: number; gender?: string; status?: string };
 };
 
 async function createAccount(admin: SupabaseClient, a: Account) {
-  const email = String(a.email ?? "").trim().toLowerCase();
-  if (!email || !a.full_name) throw new Error("Email dan nama wajib diisi.");
   if (!ROLES.includes(a.role)) throw new Error("Role tidak valid.");
+  if (!a.full_name) throw new Error("Nama wajib diisi.");
+  // Login: admin = username, guru = NIP, siswa = NIS
+  const login = String(a.role === "admin" ? a.username ?? "" : a.role === "guru" ? a.teacher?.nip ?? "" : a.student?.nis ?? "").trim();
+  const label = a.role === "admin" ? "Username" : a.role === "guru" ? "NIP" : "NIS";
+  if (!login) throw new Error(`${label} wajib diisi (dipakai untuk login).`);
+  if (!/^[A-Za-z0-9._-]+$/.test(login)) throw new Error(`${label} hanya boleh huruf, angka, titik, garis bawah, atau tanda hubung.`);
+  const email = `${login.toLowerCase()}@${LOGIN_DOMAIN}`;
   if (!a.password || String(a.password).length < 8) throw new Error("Password minimal 8 karakter.");
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -31,15 +38,21 @@ async function createAccount(admin: SupabaseClient, a: Account) {
     user_metadata: { full_name: a.full_name },
     app_metadata: { role: a.role },
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message.includes("already") ? `${label} ${login} sudah terdaftar.` : error.message);
   const id = data.user.id;
 
   try {
-    await admin.from("profiles").update({ full_name: a.full_name, phone: clean(a.phone) }).eq("id", id);
-    if (a.role === "guru" && a.teacher) {
-      const { error: e } = await admin.from("teachers").update({
-        nip: clean(a.teacher.nip), gender: clean(a.teacher.gender), specialization: clean(a.teacher.specialization),
-      }).eq("profile_id", id);
+    // app_metadata diterapkan setelah trigger profil berjalan, jadi role ditetapkan ulang di sini
+    const { error: ep } = await admin.from("profiles")
+      .update({ full_name: a.full_name, phone: clean(a.phone), login_id: login, role: a.role }).eq("id", id);
+    if (ep) throw ep;
+    if (a.role !== "siswa") await admin.from("students").delete().eq("profile_id", id);
+    if (a.role !== "guru") await admin.from("teachers").delete().eq("profile_id", id);
+    if (a.role === "guru") {
+      const t: NonNullable<Account["teacher"]> = a.teacher ?? {};
+      const { error: e } = await admin.from("teachers").upsert({
+        profile_id: id, nip: clean(t.nip), gender: clean(t.gender), specialization: clean(t.specialization),
+      }, { onConflict: "profile_id" });
       if (e) throw e;
     }
     if (a.role === "siswa" && a.student) {
@@ -50,11 +63,11 @@ async function createAccount(admin: SupabaseClient, a: Account) {
         if (!c) throw new Error("Kelas tidak ditemukan.");
         dept = c.department_id;
       }
-      const { error: e } = await admin.from("students").update({
-        nis: clean(s.nis), nisn: clean(s.nisn), department_id: dept, current_class_id: clean(s.class_id),
+      const { error: e } = await admin.from("students").upsert({
+        profile_id: id, nis: clean(s.nis), nisn: clean(s.nisn), department_id: dept, current_class_id: clean(s.class_id),
         entry_year: s.entry_year ? Number(s.entry_year) : null, gender: clean(s.gender),
         status: STATUS.includes(String(s.status)) ? s.status : "aktif",
-      }).eq("profile_id", id);
+      }, { onConflict: "profile_id" });
       if (e) throw e;
       if (s.class_id) {
         const { error: e2 } = await admin.from("class_members").insert({ class_id: s.class_id, student_id: id });
@@ -101,9 +114,9 @@ Deno.serve(async (req) => {
         for (const a of rows) {
           try {
             const id = await createAccount(admin, a);
-            results.push({ email: a.email, ok: true, id });
+            results.push({ login: a.role === "siswa" ? a.student?.nis : a.role === "guru" ? a.teacher?.nip : a.username, ok: true, id });
           } catch (e) {
-            results.push({ email: a.email, ok: false, error: (e as Error).message });
+            results.push({ login: a.role === "siswa" ? a.student?.nis : a.role === "guru" ? a.teacher?.nip : a.username, ok: false, error: (e as Error).message });
           }
         }
         const ok = results.filter((r) => r.ok).length;

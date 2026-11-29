@@ -44,8 +44,8 @@ export default function DataGuru() {
     await m.reload()
   }
 
-  const cols = ['Nama', 'NIP', 'Email', 'Bidang', 'Mata pelajaran diampu', 'Jumlah kelas', 'Wali kelas']
-  const toRows = () => rows.map((t) => [t.full_name, t.nip ?? '', t.profile?.email ?? '', t.specialization ?? '', t.subjects.join(', '), t.classes, t.wali.join(', ')])
+  const cols = ['Nama', 'NIP', 'Login', 'Bidang', 'Mata pelajaran diampu', 'Jumlah kelas', 'Wali kelas']
+  const toRows = () => rows.map((t) => [t.full_name, t.nip ?? '', t.nip ?? '', t.specialization ?? '', t.subjects.join(', '), t.classes, t.wali.join(', ')])
 
   return (
     <div className="card">
@@ -64,7 +64,7 @@ export default function DataGuru() {
         searchPlaceholder="Cari nama, NIP, mapel…"
         columns={[
           { key: 'name', label: 'Guru', sort: (t) => t.full_name, render: (t) => (
-            <div className="cell-user"><Avatar name={t.full_name} size="sm" /><div>{t.full_name}<small>{t.profile?.email}</small></div></div>
+            <div className="cell-user"><Avatar name={t.full_name} size="sm" /><div>{t.full_name}<small>Login: NIP {t.nip ?? '–'}</small></div></div>
           ) },
           { key: 'nip', label: 'NIP', className: 'small', render: (t) => t.nip ?? '–' },
           { key: 'subjects', label: 'Mata pelajaran diampu', render: (t) => t.subjects.length ? <span className="small">{t.subjects.join(', ')}</span> : <span className="small muted">Belum ada penugasan</span> },
@@ -81,7 +81,7 @@ export default function DataGuru() {
       />
 
       <AccountModal open={add} onClose={() => setAdd(false)} defaultRole="guru" lockRole
-        onCreated={async (a) => { toast(`Akun guru ${a.email} dibuat`); await m.reload(); reload() }} />
+        onCreated={async (a) => { toast(`Akun guru dibuat — login dengan NIP ${a.teacher?.nip}`); await m.reload(); reload() }} />
 
       <FormModal open={!!edit} title="Ubah data guru" onClose={() => setEdit(null)} onSubmit={simpan}>
         {edit && (

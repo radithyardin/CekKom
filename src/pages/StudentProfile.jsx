@@ -64,7 +64,7 @@ export default function StudentProfile() {
               <span>NIS {st.nis ?? '–'}</span>·<span>NISN {st.nisn ?? '–'}</span>·<span>{cls?.name ?? 'Belum ada kelas'}</span>
               {dept && <DeptTag code={dept.code} />}·<span>Masuk {st.entry_year ?? '–'}</span>·<StatusBadge status={st.status} />
             </div>
-            <div className="meta">{st.profile?.email} · {GENDER[st.gender] ?? '–'} · Wali kelas: {m.teacherById.get(cls?.homeroom_teacher_id)?.full_name ?? '–'}</div>
+            <div className="meta">{GENDER[st.gender] ?? '–'} · Wali kelas: {m.teacherById.get(cls?.homeroom_teacher_id)?.full_name ?? '–'}</div>
           </div>
           <div className="row no-print">
             <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}><ArrowLeft size={15} /> Kembali</button>

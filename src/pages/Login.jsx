@@ -1,22 +1,15 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, LogIn, Mail, Lock } from 'lucide-react'
+import { Eye, EyeOff, LogIn, UserRound, Lock } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ErrorBox } from '../components/ui'
-
-const DEMO = import.meta.env.VITE_SHOW_DEMO !== 'false'
-const DEMO_AKUN = [
-  { label: 'Admin', email: 'admin@sekolah.sch.id' },
-  { label: 'Guru RPL', email: 'guru.rpl@sekolah.sch.id' },
-  { label: 'Guru B. Inggris', email: 'guru.bing@sekolah.sch.id' },
-  { label: 'Siswa', email: 'siswa.rpl@sekolah.sch.id' },
-]
+import { loginEmail } from '../lib/supabase'
 
 export default function Login() {
   const { session, signIn } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [email, setEmail] = useState('')
+  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -31,10 +24,10 @@ export default function Login() {
     e.preventDefault()
     setBusy(true)
     setError(null)
-    const { error } = await signIn(email.trim(), password)
+    const { error } = await signIn(loginEmail(login), password)
     setBusy(false)
     if (error) {
-      setError(error.message === 'Invalid login credentials' ? 'Email atau password salah.' : error.message)
+      setError(error.message === 'Invalid login credentials' ? 'NIS/NIP/username atau password salah.' : error.message)
       return
     }
     navigate(from, { replace: true })
@@ -73,15 +66,15 @@ export default function Login() {
           <div>
             <p className="welcome">Selamat datang 👋</p>
             <h2>Masuk ke akun Anda</h2>
-            <p className="muted small" style={{ marginTop: 6 }}>Gunakan email sekolah yang diberikan admin.</p>
+            <p className="muted small" style={{ marginTop: 6 }}>Siswa memakai NIS, guru memakai NIP, admin memakai username.</p>
           </div>
 
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="login">NIS / NIP / Username</label>
             <div className="search">
-              <Mail size={16} />
-              <input id="email" className="input" type="email" autoComplete="username" placeholder="nama@sekolah.sch.id"
-                value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <UserRound size={16} />
+              <input id="login" className="input" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                placeholder="Masukkan NIS, NIP, atau username" value={login} onChange={(e) => setLogin(e.target.value)} required />
             </div>
           </div>
           <div className="field">
@@ -102,19 +95,6 @@ export default function Login() {
             <LogIn size={16} /> {busy ? 'Memproses…' : 'Masuk'}
           </button>
 
-          {DEMO && (
-            <div className="demo-box">
-              <span className="small muted">Akun demo (password <b>sekolah123</b>):</span>
-              <div className="row">
-                {DEMO_AKUN.map((a) => (
-                  <button key={a.email} type="button" className="btn btn-ghost btn-sm"
-                    onClick={() => { setEmail(a.email); setPassword('sekolah123') }}>
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </form>
       </div>
     </div>

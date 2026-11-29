@@ -61,7 +61,7 @@ export default function Profil() {
             </div>
           </div>
           <dl className="kv">
-            <dt>Email</dt><dd>{profile.email}</dd>
+            <dt>{profile.role === 'siswa' ? 'NIS (login)' : profile.role === 'guru' ? 'NIP (login)' : 'Username (login)'}</dt><dd>{profile.login_id ?? profile.email}</dd>
             {t && (<><dt>NIP</dt><dd>{t.nip ?? '–'}</dd><dt>Bidang</dt><dd>{t.specialization ?? '–'}</dd></>)}
             {st && (
               <>

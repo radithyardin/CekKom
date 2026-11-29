@@ -34,13 +34,20 @@ cp .env.example .env.local   # isi URL & publishable key Supabase
 npm run dev
 ```
 
-## Akun demo (password `sekolah123`)
+## Login
 
-- Admin: `admin@sekolah.sch.id`
-- Guru: `guru.rpl@`, `guru.bing@`, `guru.akl@`, `guru.mp@`, `guru.br@`, `guru.dkv@`, `guru.umum@`, `guru.agama@`, `guru.pp@`, `guru.pjok@` + `sekolah.sch.id`
-- Siswa: `siswa.rpl@sekolah.sch.id` (X RPL 1), siswa lain `<NISN>@siswa.sekolah.sch.id`
+Satu kolom **NIS / NIP / Username** di halaman login:
 
-> Sebelum dipakai sungguhan: ganti/hapus akun demo dan set `VITE_SHOW_DEMO=false`. Di Supabase → Authentication, matikan pendaftaran mandiri dan aktifkan *Leaked password protection*.
+| Role | Login dengan |
+|---|---|
+| Admin | Username |
+| Guru | NIP (lihat menu Data Guru) |
+| Siswa | NIS (lihat menu Data Siswa) |
+
+Password awal dibagikan admin secara langsung (tidak dicatat di repo); admin dapat mengatur ulang password di Manajemen Pengguna, dan pengguna dapat menggantinya di Profil.
+Secara teknis setiap akun memakai email login internal `<NIS/NIP/username>@akun.sekolah.sch.id`; bila NIS/NIP diubah admin, login ikut berubah otomatis.
+
+Disarankan di Supabase → Authentication: matikan pendaftaran mandiri dan aktifkan *Leaked password protection*.
 
 ## Database
 
@@ -49,5 +56,5 @@ Migrasi di `supabase/migrations/` (sudah diterapkan): skema monitoring (UUID, FK
 ## Deploy ke Vercel
 
 1. Import repo ini di Vercel (framework: Vite).
-2. Environment Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, (opsional) `VITE_SHOW_DEMO=false`.
+2. Environment Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
 3. Tambahkan domain Vercel ke Supabase → Authentication → URL Configuration.

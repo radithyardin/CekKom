@@ -14,7 +14,7 @@ export default function AccountModal({ open, onClose, defaultRole = 'siswa', loc
 
   const submit = async (f) => {
     const account = {
-      email: f.email, password: f.password, full_name: f.full_name.trim(), role, phone: f.phone,
+      username: f.username, password: f.password, full_name: f.full_name.trim(), role, phone: f.phone,
       teacher: role === 'guru' ? { nip: f.nip, gender: f.gender, specialization: f.specialization } : undefined,
       student: role === 'siswa' ? {
         nis: f.nis, nisn: f.nisn, class_id: f.class_id || null, department_id: f.department_id || null,
@@ -34,7 +34,11 @@ export default function AccountModal({ open, onClose, defaultRole = 'siswa', loc
           </select>
         </Field>
         <Field label="Nama lengkap"><input className="input" name="full_name" required /></Field>
-        <Field label="Email"><input className="input" name="email" type="email" required placeholder="nama@sekolah.sch.id" /></Field>
+        {role === 'admin' && (
+          <Field label="Username (untuk login)" hint="Huruf, angka, titik, garis bawah, atau tanda hubung.">
+            <input className="input" name="username" required pattern="[A-Za-z0-9._\-]+" autoCapitalize="none" placeholder="mis. adminkurikulum" />
+          </Field>
+        )}
         <Field label="Password awal" hint="Sampaikan kepada pengguna & minta diganti setelah login.">
           <div className="row" style={{ gap: 6 }}>
             <input className="input" name="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} required />
@@ -49,13 +53,13 @@ export default function AccountModal({ open, onClose, defaultRole = 'siswa', loc
         )}
         {role === 'guru' && (
           <>
-            <Field label="NIP / ID pegawai"><input className="input" name="nip" /></Field>
+            <Field label="NIP (untuk login)"><input className="input" name="nip" required pattern="[A-Za-z0-9._\-]+" inputMode="numeric" /></Field>
             <Field label="Bidang / spesialisasi"><input className="input" name="specialization" /></Field>
           </>
         )}
         {role === 'siswa' && (
           <>
-            <Field label="NIS"><input className="input" name="nis" /></Field>
+            <Field label="NIS (untuk login)"><input className="input" name="nis" required pattern="[A-Za-z0-9._\-]+" inputMode="numeric" /></Field>
             <Field label="NISN"><input className="input" name="nisn" inputMode="numeric" /></Field>
             <Field label="Kelas (tahun ajaran aktif)">
               <select className="select" name="class_id" defaultValue="">
