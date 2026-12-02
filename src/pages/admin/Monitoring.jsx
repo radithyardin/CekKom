@@ -117,7 +117,7 @@ function DaftarPenilaian({ f }) {
         onRowClick={(a) => setOpen(a.id)}
         columns={[
           { key: 'date', label: 'Tanggal', className: 'small', sort: (a) => a.assessed_on, render: (a) => fmtTanggal(a.assessed_on) },
-          { key: 'title', label: 'Penilaian', sort: (a) => a.title, render: (a) => <div><b style={{ fontWeight: 500 }}>{a.title}</b><div className="small muted">{a.kind === 'kompetensi' ? `Kompetensi · ${m.compById.get(a.competency_id)?.code}` : m.typeById.get(a.assessment_type_id)?.name}</div></div> },
+          { key: 'title', label: 'Penilaian', sort: (a) => a.title, render: (a) => <div><b style={{ fontWeight: 500 }}>{a.title}</b><div className="small muted">{a.kind === 'kompetensi' ? `Kompetensi · ${m.compById.get(a.competency_id)?.name ?? ''}` : m.typeById.get(a.assessment_type_id)?.name}</div></div> },
           { key: 'mapel', label: 'Mapel', className: 'small', sort: (a) => m.subjectById.get(a.subject_id)?.name, render: (a) => m.subjectById.get(a.subject_id)?.name },
           { key: 'kelas', label: 'Kelas', sort: (a) => m.classById.get(a.class_id)?.name, render: (a) => m.classById.get(a.class_id)?.name },
           { key: 'guru', label: 'Guru', className: 'small', render: (a) => m.teacherById.get(a.teacher_id)?.full_name ?? '–' },
