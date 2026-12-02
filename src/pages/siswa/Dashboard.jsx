@@ -110,8 +110,8 @@ export default function SiswaDashboard() {
           <div className="card">
             <div className="card-head"><span className="card-title">Rata-rata per kategori</span></div>
             <div className="stack" style={{ gap: 12 }}>
-              <MiniProgress value={v.umum ?? 0} label={`Mata pelajaran umum · ${fmt(v.umum)}`} />
-              <MiniProgress value={v.kejuruan ?? 0} label={`Mata pelajaran kejuruan · ${fmt(v.kejuruan)}`} />
+              <MiniProgress value={v.umum ?? 0} label={`Mapel wajib · ${fmt(v.umum)}`} />
+              <MiniProgress value={v.kejuruan ?? 0} label={`Mapel jurusan · ${fmt(v.kejuruan)}`} />
             </div>
           </div>
           <CtaCard kicker="Terus berkembang" title="Unggah karya terbaikmu ke portofolio" action="Buka portofolio" onAction={() => navigate('/portofolio')} />

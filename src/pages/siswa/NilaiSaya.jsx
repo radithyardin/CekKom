@@ -19,11 +19,16 @@ export default function NilaiSaya() {
 
   const sems = m.semesters.filter((s) => s.academic_year_id === yearId)
   const cur = semesterComparison(data.details, m).find((s) => s.semId === semId)
+  // Semester aktif: tampilkan semua mapel kelas, termasuk yang belum dinilai
+  const active = m.activeSemester
+  const subjectIds = semId === active?.id
+    ? m.subjectsForClass(m.classById.get(profile.student?.current_class_id)).filter((s) => s.terms?.includes(active.term)).map((s) => s.id)
+    : []
 
   return (
     <div className="card">
       <div className="card-head" style={{ flexWrap: 'wrap' }}>
-        <Tabs value={cat} onChange={setCat} items={[['', 'Semua mapel'], ['umum', 'Mapel umum'], ['kejuruan', 'Mapel kejuruan']]} />
+        <Tabs value={cat} onChange={setCat} items={[['', 'Semua mapel'], ['umum', 'Mapel wajib'], ['kejuruan', 'Mapel jurusan']]} />
         <span className="small muted">Rata-rata semester: <b style={{ color: 'var(--ink)' }}>{fmt(cur?.rata)}</b> · {cur ? `${cur.finals.filter((f) => f.final >= f.kkm).length}/${cur.finals.length} mapel tuntas` : '–'}</span>
       </div>
       <div className="toolbar" style={{ marginBottom: 14 }}>
@@ -40,7 +45,7 @@ export default function NilaiSaya() {
           ))}
         </select>
       </div>
-      <SubjectScores details={data.details} semId={semId} category={cat} typeId={typeId} />
+      <SubjectScores details={data.details} semId={semId} category={cat} typeId={typeId} subjectIds={subjectIds} />
       <p className="small muted" style={{ marginTop: 12 }}>Klik mata pelajaran untuk melihat rincian setiap penilaian. Hanya nilai yang sudah dipublikasikan guru yang ditampilkan. Nilai akhir dihitung dari rata-rata setiap jenis penilaian sesuai bobot mata pelajaran.</p>
     </div>
   )

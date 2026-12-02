@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useMaster } from '../../context/MasterContext'
 import { ErrorBox, Loading, StatCard, useAsync } from '../../components/ui'
-import { CompetencyList, MiniProgress, competencySummary, loadStudentData } from '../../components/StudentViews'
+import { CompetencyList, MiniProgress, competencySummary, loadStudentData, splitBySubjectGroup } from '../../components/StudentViews'
 import { Target, CheckCircle2, CircleAlert, CircleDashed } from 'lucide-react'
 import { fmt } from '../../lib/utils'
 
@@ -33,7 +33,10 @@ export default function KompetensiSaya() {
         <div style={{ marginBottom: 16 }}><MiniProgress value={s.persen ?? 0} label="Persentase kompetensi tercapai (semua indikator wajib tuntas)" /></div>
         <div className="toolbar" style={{ marginBottom: 14 }}>
           <select className="select select-sm" value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Mapel">
-            <option value="">Semua mata pelajaran</option>{subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            <option value="">Semua mata pelajaran</option>
+            {splitBySubjectGroup(m, subjects, (x) => x.id).map((g) => (
+              <optgroup key={g.key} label={g.label}>{g.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>
+            ))}
           </select>
           <select className="select select-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">Semua status</option><option value="tercapai">Tercapai</option><option value="belum">Belum tercapai</option><option value="belum_dinilai">Belum dinilai</option>
