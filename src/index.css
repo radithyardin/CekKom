@@ -401,6 +401,7 @@ svg { flex-shrink: 0; }
 .login-form h2 { font-size: 26px; }
 .demo-panel { grid-column: 1 / -1; padding: 22px 44px 26px; border-top: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.6); display: flex; flex-direction: column; gap: 14px; }
 .demo-panel h3 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--teal-700); }
+.demo-group h4 { font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--teal-700); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .demo-card { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 14px; cursor: pointer; font: inherit; color: var(--ink);
   background: rgba(255, 255, 255, 0.8); border: 1px solid var(--glass-border); transition: transform .15s, box-shadow .15s, border-color .15s; }

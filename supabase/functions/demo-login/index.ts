@@ -36,19 +36,31 @@ Deno.serve(async (req) => {
 
       const { data: kelas } = await admin.from("classes").select("id").eq("name", DEMO_CLASS).limit(1).maybeSingle();
       let siswa: { full_name: string; login_id: string }[] = [];
+      let unggulan: string[] = [];
       if (kelas) {
         const { data: mem, error: es } = await admin.from("class_members")
           .select("student_id").eq("class_id", kelas.id).eq("is_active", true);
         if (es) throw es;
         const ids = (mem ?? []).map((m) => m.student_id);
         const { data: prof, error: ep } = ids.length
-          ? await admin.from("profiles").select("full_name, login_id, role, is_active").in("id", ids)
+          ? await admin.from("profiles").select("id, full_name, login_id, role, is_active").in("id", ids)
           : { data: [], error: null };
         if (ep) throw ep;
-        siswa = (prof ?? [])
-          .filter((p: any) => p.role === "siswa" && p.is_active && p.login_id)
+        const aktif = (prof ?? []).filter((p: any) => p.role === "siswa" && p.is_active && p.login_id);
+        siswa = aktif
           .map((p: any) => ({ full_name: p.full_name, login_id: p.login_id }))
           .sort((a, b) => a.full_name.localeCompare(b.full_name, "id"));
+
+        // 5 siswa unggulan untuk kartu demo: paling banyak punya nilai, lalu urut NIS
+        const { data: det } = ids.length
+          ? await admin.from("assessment_details").select("student_id").in("student_id", ids)
+          : { data: [] };
+        const jumlah = new Map<string, number>();
+        for (const d of det ?? []) jumlah.set(d.student_id, (jumlah.get(d.student_id) ?? 0) + 1);
+        unggulan = [...aktif]
+          .sort((a: any, b: any) => (jumlah.get(b.id) ?? 0) - (jumlah.get(a.id) ?? 0) || a.login_id.localeCompare(b.login_id))
+          .slice(0, 5)
+          .map((p: any) => p.login_id);
       }
       return json({
         kelas: DEMO_CLASS,
@@ -57,6 +69,7 @@ Deno.serve(async (req) => {
           bidang: (Array.isArray(g.teachers) ? g.teachers[0] : g.teachers)?.specialization ?? null,
         })),
         siswa,
+        unggulan,
       });
     }
 

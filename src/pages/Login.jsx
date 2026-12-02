@@ -103,18 +103,15 @@ export default function Login() {
   )
 }
 
-/** Mode demo untuk presentasi: pilih guru/siswa, langsung masuk tanpa password. */
+/** Mode demo untuk presentasi: klik kartu guru/siswa, langsung masuk tanpa password. */
 function DemoPanel({ onDone }) {
   const [akun, setAkun] = useState(null)
-  const [tab, setTab] = useState('guru')
-  const [siswa, setSiswa] = useState('')
+  const [lain, setLain] = useState('')
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    daftarAkunDemo()
-      .then((d) => { setAkun(d); setSiswa(d.siswa[0]?.login_id ?? '') })
-      .catch(() => setAkun({ guru: [], siswa: [] }))
+    daftarAkunDemo().then(setAkun).catch(() => setAkun({ guru: [], siswa: [], unggulan: [] }))
   }, [])
 
   const masuk = async (id) => {
@@ -131,38 +128,53 @@ function DemoPanel({ onDone }) {
 
   if (akun && !akun.guru.length && !akun.siswa.length) return null
 
+  const pilihan = akun?.unggulan?.length ? akun.unggulan : (akun?.siswa ?? []).slice(0, 5).map((s) => s.login_id)
+  const siswaById = new Map((akun?.siswa ?? []).map((s) => [s.login_id, s]))
+  const unggulan = pilihan.map((id) => siswaById.get(id)).filter(Boolean)
+  const lainnya = (akun?.siswa ?? []).filter((s) => !pilihan.includes(s.login_id))
+
+  const Kartu = ({ id, nama, ket, aksi }) => (
+    <button type="button" className="demo-card" disabled={!!busy} onClick={() => masuk(id)}>
+      <b>{nama}</b>
+      <small>{ket}</small>
+      <span>{busy === id ? 'Masuk…' : aksi}</span>
+    </button>
+  )
+
   return (
     <section className="demo-panel" aria-labelledby="demo-title">
-      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div>
-          <h3 id="demo-title"><PlayCircle size={17} /> Mode Demo</h3>
-          <p className="muted small">Untuk presentasi — klik salah satu akun untuk langsung masuk tanpa password.</p>
-        </div>
-        <div className="tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'guru'} className={tab === 'guru' ? 'active' : ''} onClick={() => setTab('guru')}><School size={13} style={{ verticalAlign: -2 }} /> Guru</button>
-          <button type="button" role="tab" aria-selected={tab === 'siswa'} className={tab === 'siswa' ? 'active' : ''} onClick={() => setTab('siswa')}><GraduationCap size={13} style={{ verticalAlign: -2 }} /> Siswa</button>
-        </div>
+      <div>
+        <h3 id="demo-title"><PlayCircle size={17} /> Mode Demo</h3>
+        <p className="muted small">Untuk presentasi — klik salah satu akun untuk langsung masuk tanpa password.</p>
       </div>
 
-      {!akun ? <p className="muted small">Memuat akun demo…</p> : tab === 'guru' ? (
-        <div className="demo-grid">
-          {akun.guru.map((g) => (
-            <button key={g.login_id} type="button" className="demo-card" disabled={!!busy} onClick={() => masuk(g.login_id)}>
-              <b>{g.full_name}</b>
-              <small>{g.bidang ?? 'Guru'}</small>
-              <span>{busy === g.login_id ? 'Masuk…' : 'Masuk sebagai guru →'}</span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-          <select className="select" style={{ flex: '1 1 240px' }} value={siswa} onChange={(e) => setSiswa(e.target.value)} aria-label="Pilih siswa">
-            {akun.siswa.map((s) => <option key={s.login_id} value={s.login_id}>{s.full_name} — {s.login_id}</option>)}
-          </select>
-          <button type="button" className="btn btn-primary" disabled={!siswa || !!busy} onClick={() => masuk(siswa)}>
-            <LogIn size={15} /> {busy ? 'Masuk…' : `Masuk sebagai siswa ${akun.kelas ?? ''}`}
-          </button>
-        </div>
+      {!akun ? <p className="muted small">Memuat akun demo…</p> : (
+        <>
+          <div className="demo-group">
+            <h4><School size={14} /> Guru</h4>
+            <div className="demo-grid">
+              {akun.guru.map((g) => <Kartu key={g.login_id} id={g.login_id} nama={g.full_name} ket={g.bidang ?? 'Guru'} aksi="Masuk sebagai guru →" />)}
+            </div>
+          </div>
+
+          <div className="demo-group">
+            <h4><GraduationCap size={14} /> Siswa {akun.kelas}</h4>
+            <div className="demo-grid">
+              {unggulan.map((s) => <Kartu key={s.login_id} id={s.login_id} nama={s.full_name} ket={`NIS ${s.login_id}`} aksi="Masuk sebagai siswa →" />)}
+            </div>
+            {lainnya.length > 0 && (
+              <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+                <select className="select" style={{ flex: '1 1 240px' }} value={lain} onChange={(e) => setLain(e.target.value)} aria-label="Pilih siswa lain">
+                  <option value="">Siswa lain ({lainnya.length})…</option>
+                  {lainnya.map((s) => <option key={s.login_id} value={s.login_id}>{s.full_name} — {s.login_id}</option>)}
+                </select>
+                <button type="button" className="btn btn-ghost" disabled={!lain || !!busy} onClick={() => masuk(lain)}>
+                  <LogIn size={15} /> {busy === lain ? 'Masuk…' : 'Masuk'}
+                </button>
+              </div>
+            )}
+          </div>
+        </>
       )}
 
       <ErrorBox error={error} />
