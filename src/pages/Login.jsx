@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, LogIn, UserRound, Lock } from 'lucide-react'
+import { Eye, EyeOff, LogIn, UserRound, Lock, PlayCircle, School, GraduationCap } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ErrorBox } from '../components/ui'
-import { loginEmail } from '../lib/supabase'
+import { loginEmail, daftarAkunDemo, masukDemo } from '../lib/supabase'
 
 export default function Login() {
   const { session, signIn } = useAuth()
@@ -96,7 +96,76 @@ export default function Login() {
           </button>
 
         </form>
+
+        <DemoPanel onDone={() => navigate(from, { replace: true })} />
       </div>
     </div>
+  )
+}
+
+/** Mode demo untuk presentasi: pilih guru/siswa, langsung masuk tanpa password. */
+function DemoPanel({ onDone }) {
+  const [akun, setAkun] = useState(null)
+  const [tab, setTab] = useState('guru')
+  const [siswa, setSiswa] = useState('')
+  const [busy, setBusy] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    daftarAkunDemo()
+      .then((d) => { setAkun(d); setSiswa(d.siswa[0]?.login_id ?? '') })
+      .catch(() => setAkun({ guru: [], siswa: [] }))
+  }, [])
+
+  const masuk = async (id) => {
+    setBusy(id)
+    setError(null)
+    try {
+      await masukDemo(id)
+      onDone()
+    } catch (e) {
+      setError(e.message)
+      setBusy(null)
+    }
+  }
+
+  if (akun && !akun.guru.length && !akun.siswa.length) return null
+
+  return (
+    <section className="demo-panel" aria-labelledby="demo-title">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <h3 id="demo-title"><PlayCircle size={17} /> Mode Demo</h3>
+          <p className="muted small">Untuk presentasi — klik salah satu akun untuk langsung masuk tanpa password.</p>
+        </div>
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'guru'} className={tab === 'guru' ? 'active' : ''} onClick={() => setTab('guru')}><School size={13} style={{ verticalAlign: -2 }} /> Guru</button>
+          <button type="button" role="tab" aria-selected={tab === 'siswa'} className={tab === 'siswa' ? 'active' : ''} onClick={() => setTab('siswa')}><GraduationCap size={13} style={{ verticalAlign: -2 }} /> Siswa</button>
+        </div>
+      </div>
+
+      {!akun ? <p className="muted small">Memuat akun demo…</p> : tab === 'guru' ? (
+        <div className="demo-grid">
+          {akun.guru.map((g) => (
+            <button key={g.login_id} type="button" className="demo-card" disabled={!!busy} onClick={() => masuk(g.login_id)}>
+              <b>{g.full_name}</b>
+              <small>{g.bidang ?? 'Guru'}</small>
+              <span>{busy === g.login_id ? 'Masuk…' : 'Masuk sebagai guru →'}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+          <select className="select" style={{ flex: '1 1 240px' }} value={siswa} onChange={(e) => setSiswa(e.target.value)} aria-label="Pilih siswa">
+            {akun.siswa.map((s) => <option key={s.login_id} value={s.login_id}>{s.full_name} — {s.login_id}</option>)}
+          </select>
+          <button type="button" className="btn btn-primary" disabled={!siswa || !!busy} onClick={() => masuk(siswa)}>
+            <LogIn size={15} /> {busy ? 'Masuk…' : `Masuk sebagai siswa ${akun.kelas ?? ''}`}
+          </button>
+        </div>
+      )}
+
+      <ErrorBox error={error} />
+    </section>
   )
 }

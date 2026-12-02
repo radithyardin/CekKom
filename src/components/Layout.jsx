@@ -140,7 +140,9 @@ export default function Layout() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? 'Dashboard'
-  const firstName = (profile?.full_name ?? '').replace(/,.*$/, '').split(' ')[0]
+  const nameParts = (profile?.full_name ?? '').replace(/,.*$/, '').split(' ')
+  // "Bu Irna" / "Pak Kusnadi" tetap lengkap, bukan hanya "Bu" / "Pak"
+  const firstName = /^(bu|ibu|pak|bapak)$/i.test(nameParts[0]) ? nameParts.slice(0, 2).join(' ') : nameParts[0]
   const items = MENU[profile?.role] ?? []
 
   return (
