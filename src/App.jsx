@@ -22,7 +22,6 @@ const pages = {
   Monitoring: P(() => import('./pages/admin/Monitoring')),
   Koreksi: P(() => import('./pages/admin/Koreksi')),
   Laporan: P(() => import('./pages/admin/Laporan')),
-  LogAktivitas: P(() => import('./pages/admin/LogAktivitas')),
   GuruDashboard: P(() => import('./pages/guru/Dashboard')),
   KelasSaya: P(() => import('./pages/guru/KelasSaya')),
   KelasDetail: P(() => import('./pages/guru/KelasDetail')),
@@ -111,7 +110,6 @@ export default function App() {
                 {R('monitoring', p.Monitoring, A)}
                 {R('koreksi', p.Koreksi, A)}
                 {R('laporan', p.Laporan, A)}
-                {R('log', p.LogAktivitas, A)}
                 {R('kelas-saya', p.KelasSaya, G)}
                 {R('kelas-saya/:id', p.KelasDetail, G)}
                 {R('mapel-saya', p.MapelSaya, G)}

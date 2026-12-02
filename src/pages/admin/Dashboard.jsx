@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GraduationCap, Users, Layers, School, BookOpen, Gauge, FileClock, AlertTriangle } from 'lucide-react'
-import { supabase, q, fetchAll, fetchDetails, fetchAssessments } from '../../lib/supabase'
+import { supabase, fetchAll, fetchDetails, fetchAssessments } from '../../lib/supabase'
 import { useMaster } from '../../context/MasterContext'
 import { StatCard, CtaCard, Loading, ErrorBox, Avatar, DeptTag, ScoreBar, Empty, useAsync } from '../../components/ui'
 import { TrendChart, ScoreBars, GroupBars, StackStat } from '../../components/Charts'
 import { buildFinals, summarizeStudents } from '../../lib/grading'
-import { avg, fmt, pct, relatif, trenBulanan, groupBy } from '../../lib/utils'
+import { avg, fmt, pct, trenBulanan, groupBy } from '../../lib/utils'
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
@@ -14,16 +14,15 @@ export default function AdminDashboard() {
   const sem = m.activeSemester
 
   const { data, loading, error, reload } = useAsync(async () => {
-    const [studentCount, students, details, assessments, members, progress, logs] = await Promise.all([
+    const [studentCount, students, details, assessments, members, progress] = await Promise.all([
       supabase.from('students').select('profile_id', { count: 'exact', head: true }).eq('status', 'aktif').then((r) => r.count ?? 0),
       fetchAll(() => supabase.from('students').select('profile_id, department_id, current_class_id, profile:profiles(full_name)').order('profile_id')),
       fetchDetails({ semesterId: sem?.id, lite: true }),
       fetchAssessments({ semesterId: sem?.id }),
       fetchAll(() => supabase.from('class_members').select('class_id').eq('is_active', true).order('id')),
       fetchAll(() => supabase.from('competency_progress').select('student_id, status').order('id')),
-      q(supabase.from('activity_logs').select('*, actor:profiles(full_name)').order('created_at', { ascending: false }).limit(8)),
     ])
-    return { studentCount, students, details, assessments, members, progress, logs }
+    return { studentCount, students, details, assessments, members, progress }
   }, [sem?.id])
 
   const v = useMemo(() => {
@@ -122,24 +121,9 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-2">
-        <div className="card">
-          <div className="card-head"><div><div className="card-title">Tren nilai bulanan</div><div className="card-sub">Akademik vs penilaian kompetensi (dipublikasikan)</div></div></div>
-          {trenGabung.length ? <TrendChart data={trenGabung} lines={[{ key: 'rata', name: 'Akademik' }, { key: 'kompetensi', name: 'Kompetensi' }]} /> : <Empty />}
-        </div>
-        <div className="card">
-          <div className="card-head"><span className="card-title">Aktivitas terbaru</span><button className="link" onClick={() => navigate('/log')}>Lihat semua</button></div>
-          {data.logs.length === 0 ? <Empty /> : (
-            <ul className="activity">
-              {data.logs.map((l) => (
-                <li key={l.id}>
-                  <Avatar name={l.actor?.full_name ?? 'Sistem'} size="sm" />
-                  <div><span>{l.description}</span><small>{l.actor?.full_name ?? 'Sistem'} · {relatif(l.created_at)}</small></div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <div className="card">
+        <div className="card-head"><div><div className="card-title">Tren nilai bulanan</div><div className="card-sub">Akademik vs penilaian kompetensi (dipublikasikan)</div></div></div>
+        {trenGabung.length ? <TrendChart data={trenGabung} lines={[{ key: 'rata', name: 'Akademik' }, { key: 'kompetensi', name: 'Kompetensi' }]} /> : <Empty />}
       </div>
 
       <div className="card">

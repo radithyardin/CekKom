@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, GraduationCap, UserCog, Layers, School, CalendarRange, BookOpen, Target, ClipboardList,
-  Activity, FileCheck2, FileBarChart, ScrollText, PenLine, ListChecks, History, LineChart, FolderOpen, MessageSquareText,
+  Activity, FileCheck2, FileBarChart, PenLine, ListChecks, History, LineChart, FolderOpen, MessageSquareText,
   UserCircle, LogOut, Menu, Bell, CheckCheck, BookMarked, Award, Settings2,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -30,7 +30,6 @@ export const MENU = {
     { to: '/monitoring', label: 'Monitoring Nilai', icon: Activity },
     { to: '/koreksi', label: 'Koreksi Nilai', icon: FileCheck2 },
     { to: '/laporan', label: 'Laporan', icon: FileBarChart },
-    { to: '/log', label: 'Log Aktivitas', icon: ScrollText },
   ],
   guru: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -61,7 +60,7 @@ const TITLES = [
   [/^\/kelas/, 'Manajemen Kelas'], [/^\/tahun-ajaran/, 'Tahun Ajaran & Semester'], [/^\/mapel-saya/, 'Mata Pelajaran Saya'],
   [/^\/mapel/, 'Mata Pelajaran'], [/^\/kompetensi-saya/, 'Kompetensi Saya'], [/^\/kompetensi/, 'Kompetensi, Indikator & Rubrik'],
   [/^\/jenis-penilaian/, 'Jenis Penilaian & Bobot'], [/^\/penugasan/, 'Penugasan Guru'], [/^\/monitoring-siswa/, 'Monitoring Siswa'],
-  [/^\/monitoring/, 'Monitoring Nilai'], [/^\/koreksi/, 'Koreksi Nilai'], [/^\/laporan/, 'Laporan'], [/^\/log/, 'Log Aktivitas'],
+  [/^\/monitoring/, 'Monitoring Nilai'], [/^\/koreksi/, 'Koreksi Nilai'], [/^\/laporan/, 'Laporan'],
   [/^\/input-nilai/, 'Input Nilai'], [/^\/penilaian-kompetensi/, 'Penilaian Kompetensi'], [/^\/riwayat-penilaian/, 'Riwayat Penilaian'],
   [/^\/portofolio-siswa/, 'Portofolio Siswa'], [/^\/portofolio/, 'Portofolio Saya'], [/^\/nilai/, 'Nilai Saya'],
   [/^\/feedback/, 'Feedback Guru'], [/^\/riwayat/, 'Riwayat Perkembangan'], [/^\/profil/, 'Profil Saya'], [/^\/notifikasi/, 'Notifikasi'],
