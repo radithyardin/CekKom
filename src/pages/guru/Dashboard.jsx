@@ -7,7 +7,7 @@ import { useMaster } from '../../context/MasterContext'
 import { Avatar, CtaCard, DeptTag, Empty, ErrorBox, Loading, ScoreBar, StatCard, StatusBadge, useAsync } from '../../components/ui'
 import { GroupBars, TrendChart } from '../../components/Charts'
 import { buildFinals } from '../../lib/grading'
-import { avg, fmtTanggal, groupBy, relatif, trenBulanan } from '../../lib/utils'
+import { avg, fmtTanggal, groupBy, relatif, trenBulanan, singkatMapel } from '../../lib/utils'
 
 export default function GuruDashboard() {
   const navigate = useNavigate()
@@ -38,7 +38,7 @@ export default function GuruDashboard() {
     const evaluasi = finals.filter((f) => f.final < f.kkm && nameOf.has(f.student_id)).sort((a, b) => a.final - b.final)
     const perKelas = [...groupBy(finals, (f) => `${f.class_id}|${f.subject_id}`)].map(([k, l]) => {
       const [cid, sid] = k.split('|')
-      return { label: `${m.classById.get(cid)?.name} · ${m.subjectById.get(sid)?.code.replace(/^UMUM-/, '')}`, rata: avg(l.map((f) => f.final)) }
+      return { label: `${m.classById.get(cid)?.name} · ${singkatMapel(m.subjectById.get(sid)?.name)}`, rata: avg(l.map((f) => f.final)) }
     }).sort((a, b) => a.label.localeCompare(b.label, 'id', { numeric: true }))
     return {
       classes: [...byClass.keys()].length || new Set(data.asg.map((a) => a.class_id)).size,

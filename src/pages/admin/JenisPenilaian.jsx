@@ -78,10 +78,10 @@ export default function JenisPenilaian() {
         <div className="card">
           <DataTable
             rows={m.subjects}
-            search={(s) => `${s.code} ${s.name}`}
+            search={(s) => s.name}
             searchPlaceholder="Cari mapel…"
             columns={[
-              { key: 'name', label: 'Mata pelajaran', render: (s) => <div><span className="code">{s.code}</span> <b style={{ fontWeight: 500 }}>{s.name}</b></div> },
+              { key: 'name', label: 'Mata pelajaran', render: (s) => <b style={{ fontWeight: 500 }}>{s.name}</b> },
               { key: 'mode', label: 'Skema', render: (s) => (m.weightsBySubject.has(s.id) ? <span className="badge lv-cakap">Bobot khusus</span> : <span className="badge lv-none">Default sekolah</span>) },
               { key: 'detail', label: 'Bobot', className: 'small', render: (s) => {
                 const w = m.weightsBySubject.get(s.id)

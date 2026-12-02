@@ -7,7 +7,7 @@ import { useMaster } from '../../context/MasterContext'
 import AssessmentDetail from '../../components/AssessmentDetail'
 import { Avatar, DataTable, DeptTag, ErrorBox, Loading, StatusBadge, Tabs, ToneBadge, useAsync } from '../../components/ui'
 import { buildFinals } from '../../lib/grading'
-import { avg, fmt, fmtTanggal, groupBy } from '../../lib/utils'
+import { avg, fmt, fmtTanggal, groupBy, singkatMapel } from '../../lib/utils'
 
 export default function KelasDetail() {
   const { id } = useParams()
@@ -72,7 +72,7 @@ export default function KelasDetail() {
             onRowClick={(r) => navigate(`/siswa/${r.id}`)}
             columns={[
               { key: 'n', label: 'Siswa', sort: (r) => r.st?.profile?.full_name, render: (r) => <div className="cell-user"><Avatar name={r.st?.profile?.full_name} size="sm" /><div>{r.st?.profile?.full_name}<small>NIS {r.st?.nis ?? '–'}</small></div></div> },
-              ...subjects.map((s, i) => ({ key: s.id, label: s.code.replace(/^UMUM-/, ''), className: 'num', sort: (r) => r.cells[i]?.final ?? -1,
+              ...subjects.map((s, i) => ({ key: s.id, label: singkatMapel(s.name), className: 'num', sort: (r) => r.cells[i]?.final ?? -1,
                 render: (r) => (r.cells[i] ? <span style={{ color: r.cells[i].final < r.cells[i].kkm ? '#c4404f' : undefined, fontWeight: 600 }}>{fmt(r.cells[i].final)}</span> : '–') })),
               { key: 'k', label: 'Kompetensi tercapai', className: 'num', sort: (r) => r.tercapai, render: (r) => `${r.tercapai}/${r.dinilai}` },
               { key: 's', label: 'Status', render: (r) => <ToneBadge score={r.rata} /> },

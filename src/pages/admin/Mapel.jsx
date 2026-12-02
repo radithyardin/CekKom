@@ -4,7 +4,7 @@ import { Plus, Pencil, Trash2, ClipboardList } from 'lucide-react'
 import { supabase, fetchAll } from '../../lib/supabase'
 import { useMaster } from '../../context/MasterContext'
 import { CheckGroup, ConfirmModal, DataTable, DeptTag, ErrorBox, Field, FormModal, Loading, StatusBadge, Tabs, useAsync, useToast } from '../../components/ui'
-import { GRADES, TERM_LABEL, groupBy } from '../../lib/utils'
+import { GRADES, TERM_LABEL, groupBy, kodeMapelOtomatis } from '../../lib/utils'
 
 const GROUP_LABEL = { umum: 'Umum', kejuruan: 'Kejuruan', lainnya: 'Lainnya' }
 
@@ -35,7 +35,7 @@ export default function Mapel() {
     if (!grades.length || !terms.length) throw new Error('Pilih minimal satu tingkat dan satu semester.')
     if (!depts.length) throw new Error('Hubungkan minimal satu program keahlian.')
     const row = {
-      code: v.code.trim().toUpperCase(), name: v.name.trim(), category_id: v.category_id, kkm: Number(v.kkm),
+      name: v.name.trim(), category_id: v.category_id, kkm: Number(v.kkm),
       description: v.description || null, grades, terms, is_active: v.is_active === 'on',
     }
     let id = form.id
@@ -43,8 +43,9 @@ export default function Mapel() {
       const { error } = await supabase.from('subjects').update(row).eq('id', id)
       if (error) throw error
     } else {
-      const { data: d, error } = await supabase.from('subjects').insert(row).select('id').single()
-      if (error) throw new Error(error.code === '23505' ? 'Kode mapel sudah dipakai.' : error.message)
+      const code = kodeMapelOtomatis(row.name, m.subjects.map((s) => s.code))
+      const { data: d, error } = await supabase.from('subjects').insert({ ...row, code }).select('id').single()
+      if (error) throw error
       id = d.id
     }
     const { error: e1 } = await supabase.from('subject_departments').delete().eq('subject_id', id)
@@ -82,8 +83,8 @@ export default function Mapel() {
         <div className="card">
           <DataTable
             rows={rows}
-            search={(s) => `${s.code} ${s.name}`}
-            searchPlaceholder="Cari kode atau nama mapel…"
+            search={(s) => s.name}
+            searchPlaceholder="Cari nama mapel…"
             toolbar={<>
               <select className="select select-sm" value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })} aria-label="Kategori">
                 <option value="">Semua kategori</option>{m.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -93,7 +94,6 @@ export default function Mapel() {
               </select>
             </>}
             columns={[
-              { key: 'code', label: 'Kode', sort: (s) => s.code, render: (s) => <span className="code">{s.code}</span> },
               { key: 'name', label: 'Mata pelajaran', sort: (s) => s.name, render: (s) => <b style={{ fontWeight: 500 }}>{s.name}</b> },
               { key: 'cat', label: 'Kategori', render: (s) => <span className="small">{m.catById.get(s.category_id)?.name}</span> },
               { key: 'dept', label: 'Program', render: (s) => {
@@ -133,7 +133,6 @@ export default function Mapel() {
       <FormModal open={!!form} title={form?.id ? `Ubah ${form.name}` : 'Tambah mata pelajaran'} onClose={() => setForm(null)} onSubmit={simpan} size="lg">
         {form && (
           <div className="form-grid">
-            <Field label="Kode"><input className="input" name="code" defaultValue={form.code} required placeholder="UMUM-MTK" /></Field>
             <Field label="Kategori">
               <select className="select" name="category_id" defaultValue={form.category_id ?? m.categories[0]?.id}>{m.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             </Field>

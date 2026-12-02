@@ -33,7 +33,7 @@ export default function MapelSaya() {
         return (
           <div key={sid} className="card">
             <div className="card-head" style={{ flexWrap: 'wrap' }}>
-              <div><span className="code">{s.code}</span> <span className="card-title">{s.name}</span><div className="card-sub">{m.catById.get(s.category_id)?.name} · KKM {Number(s.kkm)} · {s.terms.map((t) => TERM_LABEL[t]).join(', ')}</div></div>
+              <div><span className="card-title">{s.name}</span><div className="card-sub">{m.catById.get(s.category_id)?.name} · KKM {Number(s.kkm)} · {s.terms.map((t) => TERM_LABEL[t]).join(', ')}</div></div>
               <div className="row wrap" style={{ gap: 6 }}>{classes.map((c) => <span key={c.id} className="badge no-dot lv-none">{c.name}</span>)}</div>
             </div>
             <p className="small" style={{ marginBottom: 12 }}>

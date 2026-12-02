@@ -5,7 +5,7 @@ import { useMaster } from '../../context/MasterContext'
 import { DataTable, ErrorBox, ExportButtons, Loading, useAsync } from '../../components/ui'
 import { Filters } from './Monitoring'
 import { buildFinals, summarizeStudents, targetCompetencies } from '../../lib/grading'
-import { avg, groupBy, pct } from '../../lib/utils'
+import { avg, groupBy, pct, singkatMapel } from '../../lib/utils'
 import { exportExcel, exportPDF } from '../../lib/exporter'
 
 const JENIS = [
@@ -104,7 +104,7 @@ function buildReport(jenis, data, m, f) {
         columns: ['NIS', 'Nama', 'Kelas', 'Rata-rata', 'Jml mapel < KKM', 'Mapel di bawah KKM', 'Kompetensi belum tercapai'],
         numeric: [3, 4, 6],
         rows: list.map((s) => [s.st?.nis ?? '', s.st?.profile?.full_name ?? '', className(s.st?.current_class_id), f1(s.avg), s.below,
-          s.belowList.map((b) => `${m.subjectById.get(b.subject_id)?.code.replace(/^UMUM-/, '')} (${f1(b.final)})`).join(', '),
+          s.belowList.map((b) => `${singkatMapel(m.subjectById.get(b.subject_id)?.name)} (${f1(b.final)})`).join(', '),
           (progBy.get(s.student_id) ?? []).filter((p) => p.status === 'belum').length]),
       }
     }

@@ -96,7 +96,7 @@ export function SubjectScores({ details, semId, category = '', typeId = '', show
               <Fragment key={r.subj.id}>
                 <tr className={r.list.length ? 'clickable' : ''} onClick={() => r.list.length && setOpen(isOpen ? null : r.subj.id)}>
                   <td style={{ width: 28 }}>{r.list.length ? (isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />) : null}</td>
-                  <td><b style={{ fontWeight: 500 }}>{r.subj.name}</b><div className="small muted">{r.subj.code}</div></td>
+                  <td><b style={{ fontWeight: 500 }}>{r.subj.name}</b></td>
                   {usedGroups.map((g) => <td key={g} className="num">{fmt(r.groupAvg[g])}</td>)}
                   <td className="num strong">{fmt(r.final)}</td>
                   <td className="num">{Number(r.subj.kkm)}</td>

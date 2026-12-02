@@ -5,7 +5,7 @@ import { useMaster } from '../../context/MasterContext'
 import AssessmentDetail from '../../components/AssessmentDetail'
 import { DataTable, DeptTag, Empty, ErrorBox, ExportButtons, Loading, StatusBadge, Tabs, ToneBadge, useAsync } from '../../components/ui'
 import { buildFinals } from '../../lib/grading'
-import { avg, fmt, fmtTanggal, fmtWaktu, groupBy, scoreTone, TONE_COLOR } from '../../lib/utils'
+import { avg, fmt, fmtTanggal, fmtWaktu, groupBy, scoreTone, TONE_COLOR, singkatMapel } from '../../lib/utils'
 import { exportExcel, exportPDF } from '../../lib/exporter'
 
 export function Filters({ f, set, show = ['sem', 'dept', 'kelas', 'guru', 'mapel', 'jenis', 'status'] }) {
@@ -156,7 +156,7 @@ function RekapNilai({ f }) {
   if (loading) return <Loading />
   if (error) return <ErrorBox error={error} onRetry={reload} />
   const cls = m.classById.get(f.kelas)
-  const cols = ['No', 'NIS', 'Nama', ...v.subjects.map((s) => s.code), 'Rata-rata']
+  const cols = ['No', 'NIS', 'Nama', ...v.subjects.map((s) => singkatMapel(s.name)), 'Rata-rata']
   const toRows = () => v.rows.map((r, i) => [i + 1, r.nis ?? '', r.name, ...r.cells.map((c) => (c?.final != null ? c.final.toFixed(1) : '')), r.rata?.toFixed(1) ?? ''])
 
   return (
@@ -165,12 +165,12 @@ function RekapNilai({ f }) {
         <span className="small muted">{cls?.name} · {m.semById.get(f.sem)?.label} · hanya nilai dipublikasikan</span>
         <ExportButtons
           onExcel={() => exportExcel(`rekap-${cls?.name}`, [{ name: cls?.name ?? 'Rekap', columns: cols, rows: toRows() }])}
-          onPdf={() => exportPDF(`rekap-${cls?.name}`, { title: `Rekap Nilai Akhir ${cls?.name}`, meta: [m.semById.get(f.sem)?.label, v.subjects.map((s) => `${s.code}: ${s.name}`).join(' · ')], columns: cols, rows: toRows(), landscape: true })} />
+          onPdf={() => exportPDF(`rekap-${cls?.name}`, { title: `Rekap Nilai Akhir ${cls?.name}`, meta: [m.semById.get(f.sem)?.label, v.subjects.map((s) => `${singkatMapel(s.name)}: ${s.name}`).join(' · ')], columns: cols, rows: toRows(), landscape: true })} />
       </div>
       {v.rows.length === 0 ? <Empty /> : (
         <div className="table-wrap">
           <table className="table matrix">
-            <thead><tr><th>#</th><th>Siswa</th>{v.subjects.map((s) => <th key={s.id} className="num" title={s.name}>{s.code.replace(/^UMUM-/, '')}</th>)}<th className="num">Rata</th></tr></thead>
+            <thead><tr><th>#</th><th>Siswa</th>{v.subjects.map((s) => <th key={s.id} className="num" title={s.name}>{singkatMapel(s.name)}</th>)}<th className="num">Rata</th></tr></thead>
             <tbody>
               {v.rows.map((r, i) => (
                 <tr key={r.id}>
