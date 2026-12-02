@@ -38,6 +38,22 @@ export function MasterProvider({ children }) {
 
   useEffect(() => { load() }, [load])
 
+  // Muat ulang otomatis saat pengguna kembali ke tab (data bisa diubah dari perangkat/akun lain)
+  useEffect(() => {
+    let last = Date.now()
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 30_000) return
+      last = Date.now()
+      load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [load])
+
   const value = useMemo(() => {
     if (!raw) return null
     const map = (arr, k = 'id') => new Map(arr.map((x) => [x[k], x]))
