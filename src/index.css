@@ -399,17 +399,6 @@ svg { flex-shrink: 0; }
 .hero-jurusan span { font-size: 11.5px; padding: 5px 11px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28); }
 .login-form { padding: 46px 44px; display: flex; flex-direction: column; justify-content: center; gap: 18px; background: rgba(255, 255, 255, 0.45); }
 .login-form h2 { font-size: 26px; }
-.demo-panel { grid-column: 1 / -1; padding: 22px 44px 26px; border-top: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.6); display: flex; flex-direction: column; gap: 14px; }
-.demo-panel h3 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--teal-700); }
-.demo-group h4 { font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--teal-700); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-.demo-card { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 14px; cursor: pointer; font: inherit; color: var(--ink);
-  background: rgba(255, 255, 255, 0.8); border: 1px solid var(--glass-border); transition: transform .15s, box-shadow .15s, border-color .15s; }
-.demo-card:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: rgba(26, 143, 140, 0.45); }
-.demo-card:disabled { opacity: .6; cursor: wait; }
-.demo-card b { font-weight: 600; font-size: 14px; }
-.demo-card small { font-size: 11.5px; color: var(--muted, #5b7a7c); line-height: 1.35; }
-.demo-card span { margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--teal-700); }
 .demo-box { border-radius: 14px; background: rgba(255, 255, 255, 0.55); border: 1px dashed rgba(26, 143, 140, 0.35); padding: 12px 14px; }
 .demo-box .row { gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .pw-wrap { position: relative; }
@@ -477,7 +466,6 @@ svg { flex-shrink: 0; }
   .login-shell { grid-template-columns: 1fr; }
   .login-hero { display: none; }
   .login-form { padding: 34px 26px; }
-  .demo-panel { padding: 20px 26px 24px; }
   .page-title { font-size: 24px; }
   .topbar-user span { display: none; }
   .form-grid { grid-template-columns: 1fr; }
@@ -564,3 +552,15 @@ select.score-input { padding: 6px 4px; font-weight: 500; text-align: left; }
 
 @media (max-width: 1280px) { .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sem-chip { display: none; } }
+
+/* Menu kelas (Data Siswa) */
+.kelas-menu { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.kelas-menu button { border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.55); color: var(--teal-700); font: inherit; font-size: 12.5px; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.kelas-menu button span { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgba(26, 143, 140, 0.12); }
+.kelas-menu button:hover { background: #fff; }
+.kelas-menu button.active { background: var(--teal-700); color: #fff; border-color: transparent; }
+.kelas-menu button.active span { background: rgba(255, 255, 255, 0.22); }
+.table tr.selected td { background: rgba(26, 143, 140, 0.07); }
+.table input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--teal-700); cursor: pointer; }
+.impor-pilih { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; border: 1px dashed rgba(26, 143, 140, 0.35); background: rgba(255, 255, 255, 0.5); }

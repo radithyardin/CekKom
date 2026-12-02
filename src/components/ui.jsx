@@ -241,7 +241,7 @@ export function ExportButtons({ onExcel, onPdf }) {
  * Tabel dengan pencarian, sortir, dan pagination.
  * columns: [{key, label, render(row), sort(row) -> value, className, width}]
  */
-export function DataTable({ rows, columns, search, searchPlaceholder = 'Cari…', toolbar, pageSize = 15, onRowClick, empty, rowKey = (r) => r.id, initialSort }) {
+export function DataTable({ rows, columns: cols, search, searchPlaceholder = 'Cari…', toolbar, pageSize = 15, onRowClick, empty, rowKey = (r) => r.id, initialSort, selected, onSelectedChange }) {
   const [term, setTerm] = useState('')
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState(initialSort ?? null) // {key, dir}
@@ -251,7 +251,7 @@ export function DataTable({ rows, columns, search, searchPlaceholder = 'Cari…'
     const t = term.trim().toLowerCase()
     if (t && search) out = out.filter((r) => search(r).toLowerCase().includes(t))
     if (sort) {
-      const col = columns.find((c) => c.key === sort.key)
+      const col = cols.find((c) => c.key === sort.key)
       if (col?.sort) {
         out = [...out].sort((a, b) => {
           const x = col.sort(a)
@@ -262,7 +262,26 @@ export function DataTable({ rows, columns, search, searchPlaceholder = 'Cari…'
       }
     }
     return out
-  }, [rows, term, search, sort, columns])
+  }, [rows, term, search, sort, cols])
+
+  // Pilih banyak baris (opsional): `selected` = Set kunci baris, `onSelectedChange` = setter
+  const allKeys = filtered.map(rowKey)
+  const allOn = selected && allKeys.length > 0 && allKeys.every((k) => selected.has(k))
+  const toggleAll = () => {
+    const next = new Set(selected)
+    allKeys.forEach((k) => (allOn ? next.delete(k) : next.add(k)))
+    onSelectedChange(next)
+  }
+  const toggleOne = (k) => {
+    const next = new Set(selected)
+    next.has(k) ? next.delete(k) : next.add(k)
+    onSelectedChange(next)
+  }
+  const columns = selected ? [{
+    key: '__sel', width: 36,
+    label: <input type="checkbox" checked={allOn} onChange={toggleAll} onClick={(e) => e.stopPropagation()} aria-label="Pilih semua baris" />,
+    render: (r) => <input type="checkbox" checked={selected.has(rowKey(r))} onChange={() => toggleOne(rowKey(r))} onClick={(e) => e.stopPropagation()} aria-label="Pilih baris" />,
+  }, ...cols] : cols
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const cur = Math.min(page, pages)
@@ -300,7 +319,7 @@ export function DataTable({ rows, columns, search, searchPlaceholder = 'Cari…'
               </thead>
               <tbody>
                 {view.map((r) => (
-                  <tr key={rowKey(r)} className={onRowClick ? 'clickable' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+                  <tr key={rowKey(r)} className={`${onRowClick ? 'clickable' : ''} ${selected?.has(rowKey(r)) ? 'selected' : ''}`} onClick={onRowClick ? () => onRowClick(r) : undefined}>
                     {columns.map((c) => <td key={c.key} className={c.className}>{c.render ? c.render(r) : r[c.key]}</td>)}
                   </tr>
                 ))}

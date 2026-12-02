@@ -114,23 +114,3 @@ export async function openFile(bucket, path) {
 }
 export const safeName = (name) => name.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80)
 
-/** Mode demo (presentasi): masuk sebagai guru/siswa tanpa mengetik password. Admin tidak tersedia. */
-async function demoCall(body) {
-  const { data, error } = await supabase.functions.invoke('demo-login', { body })
-  if (error) {
-    let msg = error.message
-    try {
-      const b = await error.context?.json?.()
-      if (b?.error) msg = b.error
-    } catch { /* abaikan */ }
-    throw new Error(msg)
-  }
-  if (data?.error) throw new Error(data.error)
-  return data
-}
-export const daftarAkunDemo = () => demoCall({ action: 'list' })
-export async function masukDemo(loginId) {
-  const { token_hash } = await demoCall({ action: 'login', login_id: loginId })
-  const { error } = await supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })
-  if (error) throw error
-}

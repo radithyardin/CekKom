@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Pencil, Upload, ArrowRightLeft, Download } from 'lucide-react'
+import { Plus, Pencil, Upload, ArrowRightLeft, Download, Trash2, FileSpreadsheet, FileText } from 'lucide-react'
 import { supabase, fetchAll, kelolaAkun, rpc } from '../../lib/supabase'
 import { useMaster } from '../../context/MasterContext'
 import AccountModal from '../../components/AccountModal'
 import { Avatar, DataTable, DeptTag, ErrorBox, ExportButtons, Field, FormModal, Loading, Modal, StatusBadge, useAsync, useToast } from '../../components/ui'
 import { GENDER, STUDENT_STATUS, randomPassword } from '../../lib/utils'
-import { exportExcel, exportPDF, readSheet, downloadTemplate } from '../../lib/exporter'
+import { exportExcel, exportPDF, downloadTemplate } from '../../lib/exporter'
+import { TEMPLATE_COLS, bacaFileSiswa, kunciKelas } from '../../lib/imporSiswa'
 
-const IMPORT_COLS = ['nama', 'nis', 'password', 'nisn', 'kelas', 'tahun_masuk', 'jenis_kelamin']
 
 export default function DataSiswa() {
   const navigate = useNavigate()
@@ -18,7 +18,10 @@ export default function DataSiswa() {
   const [add, setAdd] = useState(false)
   const [edit, setEdit] = useState(null)
   const [pindah, setPindah] = useState(null)
-  const [imp, setImp] = useState(null) // {rows, errors} | {results}
+  const [imp, setImp] = useState(null) // {pilih:true} | {raw, file} | {results}
+  const [opt, setOpt] = useState({ kelas: '', password: '' })
+  const [sel, setSel] = useState(new Set())
+  const [hapus, setHapus] = useState(null) // {busy, done, total}
   const kelasAktif = m.classes.filter((c) => c.academic_year_id === m.activeYear?.id)
 
   const { data, loading, error, reload } = useAsync(
@@ -54,50 +57,84 @@ export default function DataSiswa() {
     reload()
   }
 
+  const templat = () => downloadTemplate('template-impor-siswa', TEMPLATE_COLS,
+    ['Nama Siswa', '260101', kelasAktif[0]?.name ?? 'X RPL 1', 'L', '0012345678', String(new Date().getFullYear())])
+
   const onFile = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
     try {
-      const raw = await readSheet(file)
-      const byName = new Map(kelasAktif.map((c) => [c.name.toLowerCase().trim(), c]))
-      const parsed = raw.map((r, i) => {
-        const g = (k) => String(r[k] ?? '').trim()
-        const cls = byName.get(g('kelas').toLowerCase())
-        const errs = []
-        if (!g('nama')) errs.push('nama kosong')
-        if (!g('nis')) errs.push('NIS kosong (dipakai untuk login)')
-        else if (!/^[A-Za-z0-9._-]+$/.test(g('nis'))) errs.push('NIS hanya huruf/angka')
-        if (g('kelas') && !cls) errs.push(`kelas "${g('kelas')}" tidak ada di TA aktif`)
-        if (g('password') && g('password').length < 8) errs.push('password < 8 karakter')
-        return {
-          line: i + 2, errs,
-          account: {
-            full_name: g('nama'), password: g('password') || randomPassword(), role: 'siswa',
-            student: { nis: g('nis'), nisn: g('nisn'), class_id: cls?.id ?? null, entry_year: Number(g('tahun_masuk')) || null,
-              gender: ['L', 'P'].includes(g('jenis_kelamin').toUpperCase()) ? g('jenis_kelamin').toUpperCase() : null, status: 'aktif' },
-          },
-          kelas: cls?.name ?? '',
-        }
-      })
-      setImp({ rows: parsed })
+      const raw = await bacaFileSiswa(file)
+      setImp({ raw, file: file.name })
     } catch (err) {
       toast(`Gagal membaca file: ${err.message}`, 'error')
     }
   }
 
+  // Validasi dihitung ulang setiap kali pilihan kelas default berubah
+  const kelasByKey = new Map(kelasAktif.map((c) => [kunciKelas(c.name), c]))
+  const nisTerdaftar = new Set(data.map((s) => String(s.nis ?? '')).filter(Boolean))
+  const impRows = (() => {
+    if (!imp?.raw) return []
+    const seen = new Set()
+    const def = m.classById.get(opt.kelas)
+    return imp.raw.map((r, i) => {
+      const errs = []
+      const nis = String(r.nis ?? '').trim()
+      const cls = r.kelas ? kelasByKey.get(kunciKelas(r.kelas)) ?? null : def ?? null
+      if (!r.nama) errs.push('nama kosong')
+      if (!nis) errs.push('NIS kosong')
+      else if (!/^[A-Za-z0-9._-]+$/.test(nis)) errs.push('NIS hanya huruf/angka')
+      else if (nisTerdaftar.has(nis)) errs.push('NIS sudah terdaftar')
+      else if (seen.has(nis)) errs.push('NIS ganda di file')
+      seen.add(nis)
+      if (r.kelas && !cls) errs.push(`kelas "${r.kelas}" tidak ada di tahun ajaran aktif`)
+      const jk = String(r.jenis_kelamin ?? '').trim().toUpperCase()[0]
+      return {
+        line: i + 1, errs, kelas: cls?.name ?? '',
+        account: {
+          full_name: r.nama, role: 'siswa',
+          student: { nis, nisn: r.nisn || null, class_id: cls?.id ?? null, department_id: cls?.department_id ?? null,
+            entry_year: Number(r.tahun_masuk) || null, gender: ['L', 'P'].includes(jk) ? jk : null, status: 'aktif' },
+        },
+      }
+    })
+  })()
+  const siap = impRows.filter((r) => !r.errs.length)
+
   const doImport = async () => {
-    const ok = imp.rows.filter((r) => r.errs.length === 0)
+    if (opt.password && opt.password.length < 8) return toast('Password awal minimal 8 karakter.', 'error')
     setImp((s) => ({ ...s, busy: true }))
+    const accounts = siap.map((r) => ({ ...r.account, password: opt.password || randomPassword() }))
     try {
-      const res = await kelolaAkun({ action: 'bulk_create', accounts: ok.map((r) => r.account) })
-      const byNis = new Map(ok.map((r) => [r.account.student.nis, r.account]))
+      const res = await kelolaAkun({ action: 'bulk_create', accounts })
+      const byNis = new Map(accounts.map((a) => [a.student.nis, a]))
       setImp({ results: res.results.map((r) => ({ ...r, password: byNis.get(r.login)?.password, nama: byNis.get(r.login)?.full_name })) })
       reload()
     } catch (err) {
       toast(err.message, 'error')
       setImp((s) => ({ ...s, busy: false }))
     }
+  }
+
+  const doHapus = async () => {
+    const ids = [...sel]
+    setHapus({ busy: true, done: 0, total: ids.length })
+    const gagal = []
+    let done = 0
+    // 4 permintaan sekaligus agar cepat tapi tidak membebani server
+    for (let i = 0; i < ids.length; i += 4) {
+      await Promise.all(ids.slice(i, i + 4).map(async (id) => {
+        try { await kelolaAkun({ action: 'delete', id }) } catch (e) { gagal.push(e.message) }
+        done++
+        setHapus((h) => ({ ...h, done }))
+      }))
+    }
+    setHapus(null)
+    setSel(new Set())
+    toast(gagal.length ? `${ids.length - gagal.length} siswa dihapus, ${gagal.length} gagal: ${gagal[0]}` : `${ids.length} siswa dihapus`, gagal.length ? 'error' : undefined)
+    reload()
   }
 
   const exportCols = ['NIS', 'NISN', 'Nama', 'Program', 'Kelas', 'Tahun masuk', 'L/P', 'Status']
@@ -111,15 +148,32 @@ export default function DataSiswa() {
           <ExportButtons
             onExcel={() => exportExcel('data-siswa', [{ name: 'Siswa', columns: exportCols, rows: exportRows() }])}
             onPdf={() => exportPDF('data-siswa', { title: 'Data Siswa', meta: [`Dicetak dari filter aktif · ${rows.length} siswa`], columns: exportCols, rows: exportRows() })} />
-          <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
-            <Upload size={15} /> Impor
-            <input type="file" accept=".xlsx,.xls,.csv" hidden onChange={onFile} />
-          </label>
+          {sel.size > 0 && (
+            <button className="btn btn-danger btn-sm" onClick={() => setHapus({ confirm: true })}><Trash2 size={15} /> Hapus {sel.size} siswa</button>
+          )}
+          <button className="btn btn-ghost btn-sm" onClick={templat}><Download size={15} /> Template impor</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setImp({ pilih: true })}><Upload size={15} /> Impor siswa</button>
           <button className="btn btn-primary" onClick={() => setAdd(true)}><Plus size={16} /> Tambah siswa</button>
         </div>
       </div>
 
+      <div className="kelas-menu" role="tablist" aria-label="Pilih kelas">
+        <button type="button" className={!f.kelas ? 'active' : ''} onClick={() => { setF({ ...f, kelas: '' }); setSel(new Set()) }}>
+          Semua kelas <span>{data.filter((s) => !f.dept || s.department_id === f.dept).length}</span>
+        </button>
+        {kelasAktif.filter((c) => !f.dept || c.department_id === f.dept).map((c) => {
+          const n = data.filter((s) => s.current_class_id === c.id).length
+          return (
+            <button key={c.id} type="button" className={f.kelas === c.id ? 'active' : ''} onClick={() => { setF({ ...f, kelas: c.id }); setSel(new Set()) }}>
+              {c.name} <span>{n}</span>
+            </button>
+          )
+        })}
+      </div>
+
       <DataTable
+        selected={sel}
+        onSelectedChange={setSel}
         rows={rows}
         search={(s) => `${s.name} ${s.nis ?? ''} ${s.nisn ?? ''}`}
         searchPlaceholder="Cari nama, NIS, NISN…"
@@ -128,10 +182,6 @@ export default function DataSiswa() {
         toolbar={<>
           <select className="select select-sm" value={f.dept} onChange={(e) => setF({ ...f, dept: e.target.value, kelas: '' })} aria-label="Program keahlian">
             <option value="">Semua program</option>{m.departments.map((d) => <option key={d.id} value={d.id}>{d.code}</option>)}
-          </select>
-          <select className="select select-sm" value={f.kelas} onChange={(e) => setF({ ...f, kelas: e.target.value })} aria-label="Kelas">
-            <option value="">Semua kelas</option>
-            {kelasAktif.filter((c) => !f.dept || c.department_id === f.dept).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select className="select select-sm" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} aria-label="Status">
             <option value="">Semua status</option>{STUDENT_STATUS.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
@@ -202,32 +252,65 @@ export default function DataSiswa() {
         )}
       </FormModal>
 
-      <Modal open={!!imp} title="Impor data siswa" onClose={() => setImp(null)} size="xl"
-        footer={imp?.rows ? (
-          <>
-            <button className="btn btn-ghost" onClick={() => downloadTemplate('template-impor-siswa', IMPORT_COLS, ['Nama Siswa', '260101', '', '0012345678', kelasAktif[0]?.name ?? 'X RPL 1', '2026', 'L'])}><Download size={15} /> Template</button>
-            <button className="btn btn-primary" disabled={imp.busy || !imp.rows.some((r) => !r.errs.length)} onClick={doImport}>
-              {imp.busy ? 'Mengimpor…' : `Impor ${imp.rows.filter((r) => !r.errs.length).length} siswa`}
-            </button>
-          </>
-        ) : (
+      <Modal open={!!imp} title="Impor data siswa" onClose={() => !imp?.busy && setImp(null)} size="xl"
+        footer={imp?.results ? (
           <>
             <button className="btn btn-ghost" onClick={() => exportExcel('akun-siswa-hasil-impor', [{ name: 'Akun', columns: ['Nama', 'NIS (login)', 'Password awal', 'Status'], rows: imp.results.map((r) => [r.nama, r.login, r.ok ? r.password : '', r.ok ? 'Berhasil' : r.error]) }])}>
               <Download size={15} /> Unduh daftar akun
             </button>
             <button className="btn btn-primary" onClick={() => setImp(null)}>Selesai</button>
           </>
-        )}>
-        {imp?.rows && (
+        ) : imp?.raw ? (
           <>
-            <p className="small muted" style={{ marginBottom: 10 }}>Kolom: {IMPORT_COLS.join(', ')}. Password kosong akan dibuatkan otomatis. Baris bermasalah dilewati.</p>
-            <div className="table-wrap" style={{ maxHeight: 380, overflow: 'auto' }}>
+            <button className="btn btn-ghost" disabled={imp.busy} onClick={() => setImp({ pilih: true })}>Ganti file</button>
+            <button className="btn btn-primary" disabled={imp.busy || !siap.length} onClick={doImport}>
+              {imp.busy ? 'Mengimpor…' : `Impor ${siap.length} siswa`}
+            </button>
+          </>
+        ) : null}>
+        {imp && !imp.results && (
+          <div className="form-grid" style={{ marginBottom: 14 }}>
+            <Field label="Kelas untuk siswa tanpa kolom kelas">
+              <select className="select" value={opt.kelas} onChange={(e) => setOpt({ ...opt, kelas: e.target.value })}>
+                <option value="">— Ikuti kolom kelas di file —</option>
+                {kelasAktif.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Password awal (sama untuk semua)">
+              <input className="input" type="text" autoComplete="off" value={opt.password} onChange={(e) => setOpt({ ...opt, password: e.target.value })}
+                placeholder="Kosongkan = dibuat acak per siswa" />
+            </Field>
+          </div>
+        )}
+        {imp?.pilih && (
+          <div className="impor-pilih">
+            <p className="small muted">Unggah daftar siswa berisi <b>nama</b>, <b>NIS</b>, dan <b>kelas</b>. NIS dipakai untuk login.</p>
+            <div className="row wrap" style={{ gap: 10 }}>
+              <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
+                <FileSpreadsheet size={16} /> Pilih file Excel / CSV / PDF
+                <input type="file" accept=".xlsx,.xls,.csv,.pdf" hidden onChange={onFile} />
+              </label>
+              <button className="btn btn-ghost" onClick={templat}><Download size={15} /> Unduh template Excel</button>
+            </div>
+            <ul className="small muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+              <li><b>Excel/CSV:</b> judul kolom boleh "Nama"/"Nama Siswa", "NIS"/"No Induk", "Kelas"/"Rombel". Kolom lain diabaikan.</li>
+              <li><FileText size={12} style={{ verticalAlign: -1 }} /> <b>PDF:</b> daftar siswa berbentuk tabel (bukan hasil scan). Kelas dibaca dari tiap baris atau dari judul "Kelas: XII RPL 1".</li>
+              <li>Jika file tidak punya kolom kelas, pilih kelasnya di atas.</li>
+            </ul>
+          </div>
+        )}
+        {imp?.raw && (
+          <>
+            <p className="small muted" style={{ marginBottom: 10 }}>
+              File <b>{imp.file}</b>: {impRows.length} baris terbaca, <b>{siap.length}</b> siap diimpor. Baris bermasalah dilewati.
+            </p>
+            <div className="table-wrap" style={{ maxHeight: 360, overflow: 'auto' }}>
               <table className="table">
-                <thead><tr><th>Baris</th><th>Nama</th><th>NIS (login)</th><th>Kelas</th><th>Keterangan</th></tr></thead>
+                <thead><tr><th>No</th><th>Nama</th><th>NIS (login)</th><th>Kelas</th><th>Keterangan</th></tr></thead>
                 <tbody>
-                  {imp.rows.map((r) => (
+                  {impRows.map((r) => (
                     <tr key={r.line}>
-                      <td>{r.line}</td><td>{r.account.full_name}</td><td>{r.account.student.nis}</td><td>{r.kelas}</td>
+                      <td>{r.line}</td><td>{r.account.full_name}</td><td>{r.account.student.nis}</td><td>{r.kelas || <span className="muted small">–</span>}</td>
                       <td>{r.errs.length ? <span className="badge lv-perlu_bimbingan">{r.errs.join(', ')}</span> : <span className="badge lv-mahir">Siap</span>}</td>
                     </tr>
                   ))}
@@ -247,6 +330,20 @@ export default function DataSiswa() {
             </div>
           </>
         )}
+      </Modal>
+
+      <Modal open={!!hapus} title={`Hapus ${sel.size} siswa?`} onClose={() => !hapus?.busy && setHapus(null)}
+        footer={<>
+          <button className="btn btn-ghost" disabled={hapus?.busy} onClick={() => setHapus(null)}>Batal</button>
+          <button className="btn btn-danger" disabled={hapus?.busy} onClick={doHapus}>
+            <Trash2 size={15} /> {hapus?.busy ? `Menghapus ${hapus.done}/${hapus.total}…` : 'Hapus permanen'}
+          </button>
+        </>}>
+        <p>Akun <b>{sel.size} siswa</b> terpilih akan dihapus <b>permanen</b> beserta seluruh nilai, kompetensi, portofolio, dan catatannya. Tindakan ini <b>tidak bisa dibatalkan</b>.</p>
+        <p className="small muted" style={{ marginTop: 8 }}>
+          {data.filter((s) => sel.has(s.profile_id)).slice(0, 6).map((s) => s.profile?.full_name).join(', ')}{sel.size > 6 ? `, dan ${sel.size - 6} lainnya` : ''}
+        </p>
+        <p className="small muted" style={{ marginTop: 8 }}>Siswa yang pindah atau lulus sebaiknya cukup diubah statusnya agar riwayat nilainya tetap ada.</p>
       </Modal>
     </div>
   )

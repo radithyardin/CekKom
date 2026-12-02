@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, LogIn, UserRound, Lock, PlayCircle, School, GraduationCap } from 'lucide-react'
+import { Eye, EyeOff, LogIn, UserRound, Lock } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ErrorBox } from '../components/ui'
-import { loginEmail, daftarAkunDemo, masukDemo } from '../lib/supabase'
+import { loginEmail } from '../lib/supabase'
 
 export default function Login() {
   const { session, signIn } = useAuth()
@@ -96,88 +96,7 @@ export default function Login() {
           </button>
 
         </form>
-
-        <DemoPanel onDone={() => navigate(from, { replace: true })} />
       </div>
     </div>
-  )
-}
-
-/** Mode demo untuk presentasi: klik kartu guru/siswa, langsung masuk tanpa password. */
-function DemoPanel({ onDone }) {
-  const [akun, setAkun] = useState(null)
-  const [lain, setLain] = useState('')
-  const [busy, setBusy] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    daftarAkunDemo().then(setAkun).catch(() => setAkun({ guru: [], siswa: [], unggulan: [] }))
-  }, [])
-
-  const masuk = async (id) => {
-    setBusy(id)
-    setError(null)
-    try {
-      await masukDemo(id)
-      onDone()
-    } catch (e) {
-      setError(e.message)
-      setBusy(null)
-    }
-  }
-
-  if (akun && !akun.guru.length && !akun.siswa.length) return null
-
-  const pilihan = akun?.unggulan?.length ? akun.unggulan : (akun?.siswa ?? []).slice(0, 5).map((s) => s.login_id)
-  const siswaById = new Map((akun?.siswa ?? []).map((s) => [s.login_id, s]))
-  const unggulan = pilihan.map((id) => siswaById.get(id)).filter(Boolean)
-  const lainnya = (akun?.siswa ?? []).filter((s) => !pilihan.includes(s.login_id))
-
-  const Kartu = ({ id, nama, ket, aksi }) => (
-    <button type="button" className="demo-card" disabled={!!busy} onClick={() => masuk(id)}>
-      <b>{nama}</b>
-      <small>{ket}</small>
-      <span>{busy === id ? 'Masuk…' : aksi}</span>
-    </button>
-  )
-
-  return (
-    <section className="demo-panel" aria-labelledby="demo-title">
-      <div>
-        <h3 id="demo-title"><PlayCircle size={17} /> Mode Demo</h3>
-        <p className="muted small">Untuk presentasi — klik salah satu akun untuk langsung masuk tanpa password.</p>
-      </div>
-
-      {!akun ? <p className="muted small">Memuat akun demo…</p> : (
-        <>
-          <div className="demo-group">
-            <h4><School size={14} /> Guru</h4>
-            <div className="demo-grid">
-              {akun.guru.map((g) => <Kartu key={g.login_id} id={g.login_id} nama={g.full_name} ket={g.bidang ?? 'Guru'} aksi="Masuk sebagai guru →" />)}
-            </div>
-          </div>
-
-          <div className="demo-group">
-            <h4><GraduationCap size={14} /> Siswa {akun.kelas}</h4>
-            <div className="demo-grid">
-              {unggulan.map((s) => <Kartu key={s.login_id} id={s.login_id} nama={s.full_name} ket={`NIS ${s.login_id}`} aksi="Masuk sebagai siswa →" />)}
-            </div>
-            {lainnya.length > 0 && (
-              <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
-                <select className="select" style={{ flex: '1 1 240px' }} value={lain} onChange={(e) => setLain(e.target.value)} aria-label="Pilih siswa lain">
-                  <option value="">Siswa lain ({lainnya.length})…</option>
-                  {lainnya.map((s) => <option key={s.login_id} value={s.login_id}>{s.full_name} — {s.login_id}</option>)}
-                </select>
-                <button type="button" className="btn btn-ghost" disabled={!lain || !!busy} onClick={() => masuk(lain)}>
-                  <LogIn size={15} /> {busy === lain ? 'Masuk…' : 'Masuk'}
-                </button>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      <ErrorBox error={error} />
-    </section>
   )
 }
