@@ -67,23 +67,15 @@ export default function Login() {
             </span>
             <span className="brand-name small-brand">Monitoring Nilai<br /><span>& Kompetensi Siswa</span></span>
           </div>
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <h1>Pantau seluruh nilai & perkembangan kompetensi siswa.</h1>
+            <p>Nilai mata pelajaran umum dan kejuruan, penilaian berbasis indikator & rubrik, serta riwayat perkembangan dalam satu platform untuk admin, guru, dan siswa.</p>
+          </div>
           {wide && (
             <div className="robot-stage">
               <Suspense fallback={null}><LoginRobot mode={robotMode} peek={show} /></Suspense>
             </div>
           )}
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <h1>Pantau seluruh nilai & perkembangan kompetensi siswa.</h1>
-            <p>Nilai mata pelajaran umum dan kejuruan, penilaian berbasis indikator & rubrik, serta riwayat perkembangan dalam satu platform untuk admin, guru, dan siswa.</p>
-          </div>
-          <div className="hero-stats">
-            <div><b>3</b><small>Role pengguna</small></div>
-            <div><b>5</b><small>Program keahlian</small></div>
-            <div><b>11</b><small>Jenis penilaian</small></div>
-          </div>
-          <div className="hero-jurusan">
-            {['AKL · Akuntansi dan Keuangan Lembaga', 'BR · Bisnis Retail', 'MP · Manajemen Perkantoran', 'DKV · Desain Komunikasi Visual', 'RPL · Rekayasa Perangkat Lunak'].map((j) => <span key={j}>{j}</span>)}
-          </div>
         </section>
 
         <form className="login-form" onSubmit={submit}>
