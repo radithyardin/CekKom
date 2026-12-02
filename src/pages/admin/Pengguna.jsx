@@ -86,7 +86,7 @@ export default function Pengguna() {
                 <button className="btn btn-ghost btn-icon" title="Ubah data" onClick={() => setEdit(u)}><Pencil size={14} /></button>
                 {u.id !== me.id && <button className="btn btn-ghost btn-icon" title="Atur role" onClick={() => setRoleEdit(u)}><ShieldCheck size={14} /></button>}
                 <button className="btn btn-ghost btn-icon" title="Atur ulang password" onClick={() => setReset(u)}><KeyRound size={14} /></button>
-                {u.id !== me.id && <button className="btn btn-ghost btn-icon" title={u.is_active ? 'Nonaktifkan' : 'Aktifkan'} onClick={() => setToggle(u)}><Power size={14} color={u.is_active ? '#c4404f' : '#0b7d76'} /></button>}
+                {u.id !== me.id && <button className="btn btn-ghost btn-icon" title={u.is_active ? 'Nonaktifkan' : 'Aktifkan'} onClick={() => setToggle(u)}><Power size={14} color={u.is_active ? 'var(--bad)' : 'var(--good)'} /></button>}
                 {u.id !== me.id && <button className="btn btn-danger btn-icon" title="Hapus" onClick={() => setHapus(u)}><Trash2 size={14} /></button>}
               </div>
             ) },

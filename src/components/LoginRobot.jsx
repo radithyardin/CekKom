@@ -158,11 +158,15 @@ export default function LoginRobot({ mode = 'idle', peek = false }) {
     scene.add(shadow)
 
     // Kursor (posisi relatif terhadap robot, -1..1)
-    const pointer = { x: 0, y: 0 }
+    const pointer = { x: 0, y: 0, at: 0 }
     const onMove = (e) => {
       const r = el.getBoundingClientRect()
-      pointer.x = THREE.MathUtils.clamp((e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2), -1, 1)
-      pointer.y = THREE.MathUtils.clamp((e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2), -1, 1)
+      // Posisi kursor relatif ke kepala robot; jangkauan ~700px supaya reaksinya terasa
+      const cx = r.left + r.width / 2
+      const cy = r.top + r.height * 0.32
+      pointer.x = THREE.MathUtils.clamp((e.clientX - cx) / 700, -1, 1)
+      pointer.y = THREE.MathUtils.clamp((e.clientY - cy) / 500, -1, 1)
+      pointer.at = performance.now()
     }
     window.addEventListener('pointermove', onMove)
 
@@ -192,7 +196,7 @@ export default function LoginRobot({ mode = 'idle', peek = false }) {
       const t = (now - start) / 1000
       const { mode: md, peek: pk, modeAt } = state.current
       const since = (now - modeAt) / 1000
-      const k = 0.12 // kehalusan transisi
+      const k = 0.14 // kehalusan transisi
 
       // Melayang naik-turun
       const float = reduce ? 0 : Math.sin(t * 1.6) * 0.08
@@ -205,18 +209,19 @@ export default function LoginRobot({ mode = 'idle', peek = false }) {
       bars.forEach((b, i) => { b.scale.y = 0.45 + Math.abs(Math.sin(t * 2.4 + i * 0.9)) * 0.6 })
 
       // Arah kepala
-      let yaw = pointer.x * 0.55
-      let pitch = pointer.y * 0.3
+      let yaw = pointer.x * 0.72
+      let pitch = pointer.y * 0.42
       if (md === 'look') { yaw = 0.6; pitch = 0.12 }
       if (md === 'hide') { yaw = 0.15; pitch = 0.18 }
       if (md === 'error' && since < 0.9 && !reduce) yaw = Math.sin(since * 22) * 0.35 * (1 - since / 0.9)
       head.rotation.y = lerp(head.rotation.y, yaw, k)
       head.rotation.x = lerp(head.rotation.x, pitch, k)
-      robot.rotation.y = lerp(robot.rotation.y, yaw * 0.25, 0.06)
+      head.rotation.z = lerp(head.rotation.z, -yaw * 0.12, k) // sedikit memiringkan kepala
+      robot.rotation.y = lerp(robot.rotation.y, yaw * 0.35, 0.06)
 
       // Mata: ikut arah pandang + berkedip
-      eyes.position.x = lerp(eyes.position.x, (md === 'look' ? 0.09 : pointer.x * 0.08), k)
-      eyes.position.y = lerp(eyes.position.y, -0.02 - pitch * 0.12, k)
+      eyes.position.x = lerp(eyes.position.x, (md === 'look' ? 0.09 : pointer.x * 0.13), k)
+      eyes.position.y = lerp(eyes.position.y, -0.02 - pitch * 0.14, k)
       let open = 1
       if (now > nextBlink) {
         const bt = (now - nextBlink) / 140

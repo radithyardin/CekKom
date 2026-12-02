@@ -82,7 +82,7 @@ function Daftar({ status: st0, onOpen }) {
           { key: 'n', label: 'Terisi', className: 'num', render: (a) => {
             const n = a.details?.[0]?.count ?? 0
             const t = data.members.get(a.class_id)?.length ?? 0
-            return <span style={{ color: n < t ? '#c4404f' : undefined, fontWeight: 600 }}>{n}/{t}</span>
+            return <span style={{ color: n < t ? 'var(--bad)' : undefined, fontWeight: 600 }}>{n}/{t}</span>
           } },
           { key: 'st', label: 'Status', sort: (a) => a.status, render: (a) => <StatusBadge status={a.status} /> },
           { key: 'act', label: '', render: (a) => a.status === 'draft' && a.teacher_id === me.id && (

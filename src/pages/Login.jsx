@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, LogIn, UserRound, Lock } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ErrorBox } from '../components/ui'
+import ThemeToggle from '../components/ThemeToggle'
 import { loginEmail } from '../lib/supabase'
 
 // Robot 3D hanya dimuat di layar lebar (panel kiri disembunyikan di HP)
@@ -57,6 +58,7 @@ export default function Login() {
 
   return (
     <div className="login-page">
+      <ThemeToggle className="login-theme" />
       <div className="login-shell">
         <section className="login-hero">
           <div className="brand">

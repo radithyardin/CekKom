@@ -142,7 +142,7 @@ export default function AdminDashboard() {
                     <tr key={s.student_id} className="clickable" onClick={() => navigate(`/siswa/${s.student_id}`)}>
                       <td><div className="cell-user"><Avatar name={s.st?.profile?.full_name} size="sm" />{s.st?.profile?.full_name}</div></td>
                       <td><div className="row">{cls?.name ?? '–'}{cls && <DeptTag code={m.deptById.get(cls.department_id)?.code} />}</div></td>
-                      <td className="num strong" style={{ color: '#c4404f' }}>{s.below}</td>
+                      <td className="num strong" style={{ color: 'var(--bad)' }}>{s.below}</td>
                       <td style={{ width: 190 }}><ScoreBar value={s.avg == null ? null : Math.round(s.avg * 10) / 10} /></td>
                       <td className="num">{s.prog.filter((p) => p.status === 'tercapai').length}/{s.prog.length}</td>
                     </tr>

@@ -42,7 +42,7 @@ export default function Riwayat() {
                       <tr key={r.sid}>
                         <td>{r.name}</td>
                         {r.vals.map((x, i) => <td key={i} className="num">{fmt(x)}</td>)}
-                        <td className="num" style={{ color: d == null ? undefined : d >= 0 ? '#0b7d76' : '#c4404f', fontWeight: 600 }}>{d == null ? '–' : `${d >= 0 ? '+' : ''}${fmt(d)}`}</td>
+                        <td className="num" style={{ color: d == null ? undefined : d >= 0 ? 'var(--good)' : 'var(--bad)', fontWeight: 600 }}>{d == null ? '–' : `${d >= 0 ? '+' : ''}${fmt(d)}`}</td>
                       </tr>
                     )
                   })}

@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { useMaster } from '../context/MasterContext'
 import { supabase } from '../lib/supabase'
 import { Avatar, Loading } from './ui'
+import ThemeToggle from './ThemeToggle'
 import { ROLE_LABEL, relatif } from '../lib/utils'
 
 export const MENU = {
@@ -194,6 +195,7 @@ export default function Layout() {
             </div>
             <div className="topbar-right">
               {master?.activeSemester && <span className="sem-chip" title="Semester aktif">{master.activeSemester.label}</span>}
+              <ThemeToggle />
               <Notifications />
               <NavLink to="/profil" className="topbar-user" style={{ color: 'var(--ink)' }}>
                 <Avatar name={profile?.full_name} />

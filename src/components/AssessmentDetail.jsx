@@ -110,7 +110,7 @@ export default function AssessmentDetail({ assessmentId, onClose, onChanged }) {
                         {inds.map((i) => {
                           const s = byInd.get(i.id)
                           const ok = s && Number(s.score) >= Number(i.passing_score)
-                          return <td key={i.id} className="num" style={{ color: s ? (ok ? '#0b7d76' : '#c4404f') : undefined }} title={levelLabel(s?.score)}>{s ? fmt(s.score, 0) : '–'}</td>
+                          return <td key={i.id} className="num" style={{ color: s ? (ok ? 'var(--good)' : 'var(--bad)') : undefined }} title={levelLabel(s?.score)}>{s ? fmt(s.score, 0) : '–'}</td>
                         })}
                         <td className="num strong">{fmt(d.score)}</td>
                         <td><ToneBadge score={d.score} kkm={comp ? 75 : kkm} /></td>

@@ -122,7 +122,7 @@ function DaftarPenilaian({ f }) {
           { key: 'kelas', label: 'Kelas', sort: (a) => m.classById.get(a.class_id)?.name, render: (a) => m.classById.get(a.class_id)?.name },
           { key: 'guru', label: 'Guru', className: 'small', render: (a) => m.teacherById.get(a.teacher_id)?.full_name ?? '–' },
           { key: 'status', label: 'Status', sort: (a) => a.status, render: (a) => <StatusBadge status={a.status} /> },
-          { key: 'fill', label: 'Terisi', className: 'num', sort: (a) => a.filled - a.total, render: (a) => <span style={{ color: a.filled < a.total ? '#c4404f' : undefined, fontWeight: 600 }}>{a.filled}/{a.total}</span> },
+          { key: 'fill', label: 'Terisi', className: 'num', sort: (a) => a.filled - a.total, render: (a) => <span style={{ color: a.filled < a.total ? 'var(--bad)' : undefined, fontWeight: 600 }}>{a.filled}/{a.total}</span> },
         ]}
       />
       {open && <AssessmentDetail assessmentId={open} onClose={() => setOpen(null)} onChanged={reload} />}
@@ -240,7 +240,7 @@ function BelumDiinput({ f }) {
             { key: 'c', label: 'Kelas', render: (a) => m.classById.get(a.class_id)?.name },
             { key: 'g', label: 'Guru', className: 'small', render: (a) => m.teacherById.get(a.teacher_id)?.full_name },
             { key: 'st', label: 'Status', render: (a) => <StatusBadge status={a.status} /> },
-            { key: 'n', label: 'Siswa belum dinilai', render: (a) => <span className="small" style={{ color: '#c4404f' }}>{a.names.join(', ')}</span> },
+            { key: 'n', label: 'Siswa belum dinilai', render: (a) => <span className="small" style={{ color: 'var(--bad)' }}>{a.names.join(', ')}</span> },
           ]} />
       </div>
     </div>

@@ -90,10 +90,10 @@ export default function MonitoringSiswa() {
           { key: 's', label: 'Mapel', className: 'small', render: (r) => m.subjectById.get(r.subj)?.name },
           { key: 'final', label: 'Nilai akhir', sort: (r) => r.final ?? 999, render: (r) => <div style={{ width: 160 }}><ScoreBar value={r.final == null ? null : Math.round(r.final * 10) / 10} kkm={r.kkm} /></div> },
           { key: 'd', label: 'Tren terakhir', sort: (r) => r.delta ?? 0, render: (r) => r.delta == null ? <span className="muted small">–</span> : (
-            <span className="row" style={{ gap: 4, color: r.delta <= -10 ? '#c4404f' : r.delta >= 5 ? '#0b7d76' : undefined, fontWeight: 600 }}>
+            <span className="row" style={{ gap: 4, color: r.delta <= -10 ? 'var(--bad)' : r.delta >= 5 ? 'var(--good)' : undefined, fontWeight: 600 }}>
               {r.delta <= -10 ? <TrendingDown size={15} /> : r.delta >= 5 ? <TrendingUp size={15} /> : <Minus size={15} />}{r.delta > 0 ? '+' : ''}{fmt(r.delta)}
             </span>) },
-          { key: 'u', label: 'Indikator belum tercapai', className: 'num', sort: (r) => r.unmet, render: (r) => (r.dinilai ? <span style={{ color: r.unmet ? '#c4404f' : undefined }}>{r.unmet} <span className="small muted">({r.belum}/{r.dinilai} kompetensi belum)</span></span> : <span className="muted small">belum dinilai</span>) },
+          { key: 'u', label: 'Indikator belum tercapai', className: 'num', sort: (r) => r.unmet, render: (r) => (r.dinilai ? <span style={{ color: r.unmet ? 'var(--bad)' : undefined }}>{r.unmet} <span className="small muted">({r.belum}/{r.dinilai} kompetensi belum)</span></span> : <span className="muted small">belum dinilai</span>) },
           { key: 'a', label: '', render: (r) => <button className="btn btn-ghost btn-sm" onClick={() => setNote(r)}><MessageSquarePlus size={14} /> Catatan</button> },
         ]}
       />
