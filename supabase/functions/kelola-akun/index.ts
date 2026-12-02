@@ -44,7 +44,7 @@ async function createAccount(admin: SupabaseClient, a: Account) {
   try {
     // app_metadata diterapkan setelah trigger profil berjalan, jadi role ditetapkan ulang di sini
     const { error: ep } = await admin.from("profiles")
-      .update({ full_name: a.full_name, phone: clean(a.phone), login_id: login, role: a.role }).eq("id", id);
+      .update({ full_name: a.full_name, phone: clean(a.phone), login_id: login, role: a.role, must_change_password: true }).eq("id", id);
     if (ep) throw ep;
     if (a.role !== "siswa") await admin.from("students").delete().eq("profile_id", id);
     if (a.role !== "guru") await admin.from("teachers").delete().eq("profile_id", id);
@@ -153,6 +153,8 @@ Deno.serve(async (req) => {
           return json({ error: "Password minimal 8 karakter." }, 400);
         const { error } = await admin.auth.admin.updateUserById(body.id, { password: body.password });
         if (error) return json({ error: error.message }, 400);
+        // Password dari admin bersifat sementara: pengguna wajib menggantinya saat login berikutnya
+        await admin.from("profiles").update({ must_change_password: true }).eq("id", body.id);
         await log("reset_password", body.id, "Mengatur ulang password akun");
         return json({ ok: true });
       }

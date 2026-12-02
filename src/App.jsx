@@ -5,6 +5,7 @@ import { MasterProvider, useMaster } from './context/MasterContext'
 import { ErrorBox, Loading, ToastProvider } from './components/ui'
 import Layout from './components/Layout'
 import Login from './pages/Login'
+import GantiPasswordAwal from './pages/GantiPasswordAwal'
 
 const P = (f) => lazy(f)
 const pages = {
@@ -71,6 +72,7 @@ function Protected({ children }) {
       </div>
     )
   }
+  if (profile.must_change_password) return <GantiPasswordAwal />
   return <MasterProvider><MasterGate>{children}</MasterGate></MasterProvider>
 }
 
