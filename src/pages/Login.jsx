@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, LogIn, UserRound, Lock } from 'lucide-react'
+import { Eye, EyeOff, UserRound, Lock, ArrowRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ErrorBox } from '../components/ui'
 import ThemeToggle from '../components/ThemeToggle'
@@ -22,6 +22,8 @@ export default function Login() {
   const [fokus, setFokus] = useState('') // '' | 'login' | 'password'
   const [mood, setMood] = useState('') // '' | 'error'
   const [wide, setWide] = useState(layarLebar)
+  const [caps, setCaps] = useState(false)
+  const cekCaps = (e) => setCaps(!!e.getModifierState?.('CapsLock'))
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 901px)')
@@ -67,9 +69,9 @@ export default function Login() {
             </span>
             <span className="brand-name small-brand">Monitoring Nilai<br /><span>& Kompetensi Siswa</span></span>
           </div>
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <h1>Pantau seluruh nilai & perkembangan kompetensi siswa.</h1>
-            <p>Nilai mata pelajaran umum dan kejuruan, penilaian berbasis indikator & rubrik, serta riwayat perkembangan dalam satu platform untuk admin, guru, dan siswa.</p>
+          <div className="hero-copy">
+            <h1>Nilai dan kompetensi siswa, terpantau dalam satu tempat.</h1>
+            <p>Guru mencatat penilaian, siswa melihat perkembangannya, admin memantau semua kelas.</p>
           </div>
           {wide && (
             <div className="robot-stage">
@@ -78,43 +80,64 @@ export default function Login() {
           )}
         </section>
 
-        <form className="login-form" onSubmit={submit}>
-          <div>
-            <p className="welcome">Selamat datang 👋</p>
-            <h2>Masuk ke akun Anda</h2>
-            <p className="muted small" style={{ marginTop: 6 }}>Siswa memakai NIS, guru memakai NIP, admin memakai username.</p>
-          </div>
-
-          <div className="field">
-            <label htmlFor="login">NIS / NIP / Username</label>
-            <div className="search">
-              <UserRound size={16} />
-              <input id="login" className="input" autoComplete="username" autoCapitalize="none" spellCheck={false}
-                placeholder="Masukkan NIS, NIP, atau username" value={login} onChange={(e) => setLogin(e.target.value)} required
-                onFocus={() => setFokus('login')} onBlur={() => setFokus('')} />
+        <main className="login-main">
+          <form className="login-form" onSubmit={submit}>
+            <div className="login-brand-mobile">
+              <div className="brand">
+                <span className="brand-mark">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </span>
+                <span className="brand-name small-brand">Monitoring Nilai<br /><span>& Kompetensi Siswa</span></span>
+              </div>
             </div>
-          </div>
-          <div className="field">
-            <label htmlFor="password">Password</label>
-            <div className="search pw-wrap">
-              <Lock size={16} />
-              <input id="password" className="input" type={show ? 'text' : 'password'} autoComplete="current-password"
-                placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required
-                onFocus={() => setFokus('password')}
-                onBlur={(e) => { if (!e.relatedTarget?.closest('.pw-wrap')) setFokus('') }} />
-              <button type="button" className="icon-btn" onClick={() => { setShow((s) => !s); document.getElementById('password')?.focus() }} aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}>
-                {show ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+
+            <header className="login-head">
+              <h2>Masuk</h2>
+              <p>Gunakan akun yang diberikan sekolah.</p>
+            </header>
+
+            <dl className="login-roles" aria-label="Kolom login sesuai peran">
+              <div><dt>Siswa</dt><dd>NIS</dd></div>
+              <div><dt>Guru</dt><dd>NIP</dd></div>
+              <div><dt>Admin</dt><dd>Username</dd></div>
+            </dl>
+
+            <div className="field">
+              <label htmlFor="login">NIS / NIP / Username</label>
+              <div className="search">
+                <UserRound size={17} />
+                <input id="login" className="input" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                  placeholder="Contoh: 240001" value={login} onChange={(e) => setLogin(e.target.value)} required
+                  onFocus={() => setFokus('login')} onBlur={() => setFokus('')} />
+              </div>
             </div>
-          </div>
 
-          <ErrorBox error={error} />
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <div className="search pw-wrap">
+                <Lock size={17} />
+                <input id="password" className="input" type={show ? 'text' : 'password'} autoComplete="current-password"
+                  placeholder="Masukkan password" value={password} onChange={(e) => setPassword(e.target.value)} required
+                  onKeyDown={cekCaps} onKeyUp={cekCaps}
+                  onFocus={() => setFokus('password')}
+                  onBlur={(e) => { setCaps(false); if (!e.relatedTarget?.closest('.pw-wrap')) setFokus('') }}
+                  aria-describedby={caps ? 'caps-note' : undefined} />
+                <button type="button" className="icon-btn" onClick={() => { setShow((s) => !s); document.getElementById('password')?.focus() }} aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}>
+                  {show ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+              {caps && <span id="caps-note" className="login-caps">Caps Lock sedang aktif</span>}
+            </div>
 
-          <button className="btn btn-primary" style={{ padding: '12px 16px' }} disabled={busy}>
-            <LogIn size={16} /> {busy ? 'Memproses…' : 'Masuk'}
-          </button>
+            <ErrorBox error={error} />
 
-        </form>
+            <button className="btn btn-primary login-submit" disabled={busy}>
+              {busy ? 'Memproses…' : <>Masuk <ArrowRight size={17} /></>}
+            </button>
+
+            <p className="login-help">Lupa password? Hubungi admin sekolah untuk meresetnya.</p>
+          </form>
+        </main>
       </div>
     </div>
   )
