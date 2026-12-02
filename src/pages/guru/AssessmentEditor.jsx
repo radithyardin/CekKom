@@ -122,6 +122,16 @@ export default function AssessmentEditor({ kind }) {
   const save = async (publish) => {
     const v = validate()
     if (v) { setErr(v); return }
+    if (publish) {
+      const terisi = selected.filter((s) => {
+        const r = rows[s.student_id]
+        return isKomp ? Object.values(r.ind ?? {}).some((x) => x !== '') : r.score !== ''
+      })
+      if (!terisi.length) {
+        setErr('Belum ada nilai yang diisi. Isi nilai minimal satu siswa sebelum mempublikasikan, atau klik "Simpan draft" dulu — siswa tetap mendapat notifikasi penilaian baru.')
+        return
+      }
+    }
     setSaving(true)
     setErr(null)
     try {

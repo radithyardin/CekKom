@@ -53,7 +53,10 @@ export default function Riwayat() {
           </div>
         ))}
 
-        {tab === 'nilai' && (
+        {tab === 'nilai' && pub.length === 0 && (
+          <Empty title="Belum ada nilai yang dipublikasikan">Setiap nilai yang dipublikasikan guru (tugas, kuis, UTS, UAS, praktik, dan lainnya) akan tercatat di sini, dan Anda akan menerima notifikasi.</Empty>
+        )}
+        {tab === 'nilai' && pub.length > 0 && (
           <DataTable rows={pub} search={(d) => `${d.assessment.title} ${m.subjectById.get(d.assessment.subject_id)?.name}`} columns={[
             { key: 'd', label: 'Tanggal', className: 'small', sort: (d) => d.assessment.assessed_on, render: (d) => fmtTanggal(d.assessment.assessed_on) },
             { key: 's', label: 'Semester', className: 'small', render: (d) => m.semById.get(d.assessment.semester_id)?.label },

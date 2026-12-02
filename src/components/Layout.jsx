@@ -79,8 +79,14 @@ function Notifications() {
       .then(({ data }) => setItems(data ?? []))
   useEffect(() => {
     load()
-    const t = setInterval(load, 60000)
-    return () => clearInterval(t)
+    // Cek notifikasi baru tiap 20 detik dan setiap kali pengguna kembali ke tab
+    const t = setInterval(() => document.visibilityState === 'visible' && load(), 20000)
+    const onVisible = () => document.visibilityState === 'visible' && load()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [])
   useEffect(() => {
     const onDoc = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
