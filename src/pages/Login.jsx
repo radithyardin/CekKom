@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, LogIn, UserRound, Lock } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ErrorBox } from '../components/ui'
 import { loginEmail } from '../lib/supabase'
+
+// Robot 3D hanya dimuat di layar lebar (panel kiri disembunyikan di HP)
+const LoginRobot = lazy(() => import('../components/LoginRobot'))
+const layarLebar = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 901px)').matches
 
 export default function Login() {
   const { session, signIn } = useAuth()
@@ -14,6 +18,23 @@ export default function Login() {
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [fokus, setFokus] = useState('') // '' | 'login' | 'password'
+  const [mood, setMood] = useState('') // '' | 'error'
+  const [wide, setWide] = useState(layarLebar)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 901px)')
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  useEffect(() => {
+    if (!mood) return
+    const t = setTimeout(() => setMood(''), 2500)
+    return () => clearTimeout(t)
+  }, [mood])
+
+  const robotMode = mood === 'error' ? 'error' : fokus === 'password' ? 'hide' : fokus === 'login' ? 'look' : 'idle'
 
   // Hanya kembali ke halaman asal jika user dialihkan karena belum login (bukan karena logout)
   const from = location.state?.from && location.state.from !== '/login' ? location.state.from : '/'
@@ -27,6 +48,7 @@ export default function Login() {
     const { error } = await signIn(loginEmail(login), password)
     setBusy(false)
     if (error) {
+      setMood('error')
       setError(error.message === 'Invalid login credentials' ? 'NIS/NIP/username atau password salah.' : error.message)
       return
     }
@@ -43,6 +65,11 @@ export default function Login() {
             </span>
             <span className="brand-name small-brand">Monitoring Nilai<br /><span>& Kompetensi Siswa</span></span>
           </div>
+          {wide && (
+            <div className="robot-stage">
+              <Suspense fallback={null}><LoginRobot mode={robotMode} peek={show} /></Suspense>
+            </div>
+          )}
           <div style={{ position: 'relative', zIndex: 1 }}>
             <h1>Pantau seluruh nilai & perkembangan kompetensi siswa.</h1>
             <p>Nilai mata pelajaran umum dan kejuruan, penilaian berbasis indikator & rubrik, serta riwayat perkembangan dalam satu platform untuk admin, guru, dan siswa.</p>
@@ -55,11 +82,6 @@ export default function Login() {
           <div className="hero-jurusan">
             {['AKL · Akuntansi dan Keuangan Lembaga', 'BR · Bisnis Retail', 'MP · Manajemen Perkantoran', 'DKV · Desain Komunikasi Visual', 'RPL · Rekayasa Perangkat Lunak'].map((j) => <span key={j}>{j}</span>)}
           </div>
-          <svg viewBox="0 0 300 300" style={{ position: 'absolute', right: -70, top: 60, width: 300, opacity: 0.18 }} aria-hidden>
-            <circle cx="150" cy="150" r="120" fill="none" stroke="#fff" strokeWidth="2" />
-            <circle cx="150" cy="150" r="80" fill="none" stroke="#fff" strokeWidth="2" />
-            <circle cx="150" cy="150" r="40" fill="#fff" />
-          </svg>
         </section>
 
         <form className="login-form" onSubmit={submit}>
@@ -74,7 +96,8 @@ export default function Login() {
             <div className="search">
               <UserRound size={16} />
               <input id="login" className="input" autoComplete="username" autoCapitalize="none" spellCheck={false}
-                placeholder="Masukkan NIS, NIP, atau username" value={login} onChange={(e) => setLogin(e.target.value)} required />
+                placeholder="Masukkan NIS, NIP, atau username" value={login} onChange={(e) => setLogin(e.target.value)} required
+                onFocus={() => setFokus('login')} onBlur={() => setFokus('')} />
             </div>
           </div>
           <div className="field">
@@ -82,8 +105,10 @@ export default function Login() {
             <div className="search pw-wrap">
               <Lock size={16} />
               <input id="password" className="input" type={show ? 'text' : 'password'} autoComplete="current-password"
-                placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              <button type="button" className="icon-btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}>
+                placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required
+                onFocus={() => setFokus('password')}
+                onBlur={(e) => { if (!e.relatedTarget?.closest('.pw-wrap')) setFokus('') }} />
+              <button type="button" className="icon-btn" onClick={() => { setShow((s) => !s); document.getElementById('password')?.focus() }} aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}>
                 {show ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
