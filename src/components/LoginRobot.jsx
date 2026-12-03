@@ -1,10 +1,10 @@
 // Robot 3D maskot halaman login (three.js, dibangun dari bentuk dasar — tanpa file model).
 // Reaksi terhadap form:
-//   mode "idle"  -> melayang, kepala mengikuti kursor, sesekali berkedip
-//   mode "look"  -> menoleh ke kolom NIS/NIP yang sedang diisi
-//   mode "hide"  -> menutup mata saat password diketik ("peek" = mengintip saat password ditampilkan)
-//   mode "error" -> menggeleng, mata berubah oranye
-//   mode "ok"    -> melompat senang
+//   mode "idle"  -> melayang, kepala mengikuti kursor, tersenyum, sesekali berkedip
+//   mode "look"  -> menoleh ke kolom NIS/NIP, mata membesar dan mulut "o" (penasaran)
+//   mode "hide"  -> menutup mata dan tersipu saat password diketik ("peek" = satu mata mengintip)
+//   mode "error" -> menggeleng, alis menukik, mulut cemberut, mata oranye
+//   mode "ok"    -> melompat senang, mata menyipit, senyum lebar
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -101,16 +101,45 @@ export default function LoginRobot({ mode = 'idle', peek = false }) {
     visor.position.set(0, -0.02, 0.48)
     head.add(visor)
 
-    // Mata (bisa berkedip, bergerak, dan berubah warna)
+    // Wajah di visor: mata, alis, mulut (ikut arah pandang, berubah sesuai ekspresi)
     const eyes = new THREE.Group()
-    eyes.position.set(0, -0.02, 0.585)
+    eyes.position.set(0, 0, 0.585)
     head.add(eyes)
     const eyeGeo = new THREE.CapsuleGeometry(0.075, 0.12, 6, 16)
     const eyeL = new THREE.Mesh(eyeGeo, eyeMat)
     const eyeR = new THREE.Mesh(eyeGeo, eyeMat)
-    eyeL.position.x = -0.25
-    eyeR.position.x = 0.25
+    eyeL.position.set(-0.25, 0.06, 0)
+    eyeR.position.set(0.25, 0.06, 0)
     eyes.add(eyeL, eyeR)
+
+    const browGeo = new THREE.CapsuleGeometry(0.018, 0.13, 4, 8)
+    const browL = new THREE.Mesh(browGeo, eyeMat)
+    const browR = new THREE.Mesh(browGeo, eyeMat)
+    browL.position.set(-0.25, 0.25, 0)
+    browR.position.set(0.25, 0.25, 0)
+    browL.rotation.z = browR.rotation.z = Math.PI / 2
+    browL.scale.setScalar(0.001)
+    browR.scale.setScalar(0.001)
+    eyes.add(browL, browR)
+
+    // Mulut: busur setengah lingkaran; scale.y > 0 senyum, ~0 datar, < 0 cemberut
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 28, Math.PI), eyeMat)
+    mouth.rotation.z = Math.PI
+    mouth.position.set(0, -0.15, 0)
+    eyes.add(mouth)
+    const mouthO = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.02, 8, 24), eyeMat)
+    mouthO.position.set(0, -0.19, 0)
+    mouthO.scale.setScalar(0.001)
+    eyes.add(mouthO)
+
+    // Pipi merona (muncul saat malu / senang)
+    const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0 })
+    for (const s of [-1, 1]) {
+      const b = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), blushMat)
+      b.scale.y = 0.6
+      b.position.set(s * 0.42, -0.13, 0.586)
+      head.add(b)
+    }
 
     // Telinga + antena
     for (const s of [-1, 1]) {
@@ -219,18 +248,51 @@ export default function LoginRobot({ mode = 'idle', peek = false }) {
       head.rotation.z = lerp(head.rotation.z, -yaw * 0.12, k) // sedikit memiringkan kepala
       robot.rotation.y = lerp(robot.rotation.y, yaw * 0.35, 0.06)
 
-      // Mata: ikut arah pandang + berkedip
+      // Wajah: ikut arah pandang
       eyes.position.x = lerp(eyes.position.x, (md === 'look' ? 0.09 : pointer.x * 0.13), k)
-      eyes.position.y = lerp(eyes.position.y, -0.02 - pitch * 0.14, k)
-      let open = 1
+      eyes.position.y = lerp(eyes.position.y, -pitch * 0.14, k)
+
+      // Ekspresi per mode
+      const waving = md === 'idle' && t < 2.8 && !reduce
+      let eyeOpenL = 1, eyeOpenR = 1, eyeSize = 1
+      let smile = 0.75, mouthW = 1, oMouth = 0
+      let browTilt = 0, browUp = 0, blush = 0
+      if (waving) { smile = 1.1; browUp = 0.03 }
+      let brows = 0
+      if (md === 'look') { eyeSize = 1.18; smile = 0; mouthW = 0; oMouth = 1; browUp = 0.05; brows = 1 }
+      if (md === 'hide') {
+        eyeOpenL = 0.12; eyeOpenR = pk ? 1.1 : 0.12
+        smile = 0.55; mouthW = 0.8; blush = 0.55
+      }
+      if (md === 'error') { eyeOpenL = eyeOpenR = 0.62; smile = -0.8; mouthW = 0.85; browTilt = 0.38; browUp = -0.03; brows = 1 }
+      if (md === 'ok') { eyeOpenL = eyeOpenR = 0.35; smile = 1.25; mouthW = 1.2; browUp = 0.05; blush = 0.4 }
+
+      // Kedipan (tidak saat mata tertutup)
+      let blink = 1
       if (now > nextBlink) {
         const bt = (now - nextBlink) / 140
-        open = bt < 1 ? 1 - Math.sin(bt * Math.PI) * 0.9 : 1
+        blink = bt < 1 ? 1 - Math.sin(bt * Math.PI) * 0.9 : 1
         if (bt >= 1) nextBlink = now + 2200 + Math.random() * 2800
       }
-      if (md === 'ok') open = 0.35 // mata "senyum"
-      eyeL.scale.y = lerp(eyeL.scale.y, open, 0.5)
-      eyeR.scale.y = lerp(eyeR.scale.y, open, 0.5)
+      eyeL.scale.y = lerp(eyeL.scale.y, eyeOpenL * eyeSize * blink, 0.5)
+      eyeR.scale.y = lerp(eyeR.scale.y, eyeOpenR * eyeSize * blink, 0.5)
+      eyeL.scale.x = eyeR.scale.x = lerp(eyeL.scale.x, eyeSize, k)
+
+      // Alis: tilt > 0 = ujung dalam turun (marah/kesal)
+      browL.rotation.z = lerp(browL.rotation.z, Math.PI / 2 - browTilt, k)
+      browR.rotation.z = lerp(browR.rotation.z, Math.PI / 2 + browTilt, k)
+      browL.position.y = browR.position.y = lerp(browL.position.y, 0.25 + browUp, k)
+      const bs = Math.max(0.001, lerp(browL.scale.x, brows, k))
+      browL.scale.setScalar(bs)
+      browR.scale.setScalar(bs)
+
+      // Mulut
+      mouth.scale.y = lerp(mouth.scale.y, smile, k)
+      mouth.scale.x = lerp(mouth.scale.x, mouthW, k)
+      mouth.position.y = lerp(mouth.position.y, smile < 0 ? -0.22 : -0.15, k)
+      mouthO.scale.setScalar(Math.max(0.001, lerp(mouthO.scale.x, oMouth, k)))
+      blushMat.opacity = lerp(blushMat.opacity, blush, 0.1)
+
       eyeMat.color.lerp(md === 'error' && since < 2.5 ? eyeOrange : eyeCyan, 0.15)
 
       // Lengan (sudut z positif = tangan bergerak ke +x; sudut x positif = tangan maju ke depan)
@@ -243,7 +305,7 @@ export default function LoginRobot({ mode = 'idle', peek = false }) {
       if (md === 'hide') {
         // kedua tangan memanjang dan menutup visor; saat "peek" tangan kanan turun sedikit
         lz = 2.66; lx = 0.72; le = 1.65
-        if (pk) { rz = -2.15; rx = 0.45; re = 1.35 } else { rz = -2.66; rx = 0.72; re = 1.65 }
+        if (!pk) { rz = -2.66; rx = 0.72; re = 1.65 } // saat mengintip, tangan kanan turun ke samping badan
       } else if (md === 'idle' && t < 2.8 && !reduce) {
         rz = 2.45 + Math.sin(t * 9) * 0.35 // melambai saat halaman dibuka
       } else if (md === 'ok') {
